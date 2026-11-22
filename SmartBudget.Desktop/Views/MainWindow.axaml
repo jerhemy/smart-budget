@@ -1,0 +1,73 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+        x:Class="SmartBudget.Desktop.Views.MainWindow"
+        x:DataType="vm:ShellViewModel"
+        Title="SmartBudget"
+        Icon="/Assets/SmartBudget.ico"
+        Width="1440" Height="900" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="White">
+
+    <Window.Styles>
+        <!-- Side navigation, colours from the WinForms SideNavTheme -->
+        <Style Selector="TextBlock.navHeader">
+            <Setter Property="Foreground" Value="#A0B4C8" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Margin" Value="20,18,12,6" />
+        </Style>
+        <Style Selector="Button.navItem">
+            <Setter Property="Foreground" Value="#DCE6F0" />
+            <Setter Property="Height" Value="38" />
+        </Style>
+        <Style Selector="Button.navItem:pointerover">
+            <Setter Property="Background" Value="#1C3146" />
+        </Style>
+        <Style Selector="Button.navItem.selected">
+            <Setter Property="Background" Value="#1C3146" />
+        </Style>
+        <Style Selector="Button.navItem:disabled">
+            <Setter Property="Foreground" Value="#8296AA" />
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+        <Style Selector="Button.navItem Border.stripe">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.navItem.selected Border.stripe">
+            <Setter Property="Background" Value="#0096FF" />
+        </Style>
+    </Window.Styles>
+
+    <Grid ColumnDefinitions="260,*">
+        <Border Background="#162535" BorderBrush="#23374B" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="SmartBudget" Foreground="White"
+                           FontSize="20" FontWeight="Bold" Margin="20,22,20,6" />
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding NavEntries}" Margin="0,0,0,16">
+                        <ItemsControl.DataTemplates>
+                            <DataTemplate DataType="vm:NavHeaderViewModel">
+                                <TextBlock Classes="navHeader" Text="{Binding Text}" />
+                            </DataTemplate>
+                            <DataTemplate DataType="vm:NavItemViewModel">
+                                <Button Theme="{StaticResource PlainButton}" Classes="navItem"
+                                        Classes.selected="{Binding IsSelected}"
+                                        Command="{Binding InvokeCommand}"
+                                        ToolTip.Tip="{Binding ToolTip}" ToolTip.ShowOnDisabled="True">
+                                    <DockPanel>
+                                        <Border Classes="stripe" Width="4" DockPanel.Dock="Left" />
+                                        <TextBlock Text="{Binding Text}" VerticalAlignment="Center"
+                                                   Margin="16,0,12,0" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" />
+    </Grid>
+</Window>

@@ -1,0 +1,377 @@
+using System.Globalization;
+using SmartBudget.Application.Budgets;
+using SmartBudget.Application.Recurring;
+using SmartBudget.Application.Services;
+using SmartBudget.Domain.Abstractions.Infrastructure;
+using SmartBudget.Infrastructure;
+
+namespace SmartBudget.Application.Dashboard;
+
+/// <param name="StatementsThrough">Last imported transaction date (null if the account is empty).</param>
+/// <param name="Change30Cents">Balance change over the 30 days ending at <paramref name="StatementsThrough"/>.</param>
+public sealed record AccountOverview(
+    long Id,
+    string Name,
+    long BalanceCents,
+    long Change30Cents,
+    DateOnly? StatementsThrough,
+    IReadOnlyList<long> BalanceHistoryCents);
+
+public sealed record UpcomingItem(DateOnly Date, string Name, long AccountId, string AccountName, long AmountCents, RecurringCadence Cadence);
+
+/// <param name="DailyCents">Projected combined balance; index 0 is today.</param>
+public sealed record ForecastSummary(IReadOnlyList<long> DailyCents, int RecurringCount, DateOnly? OldestStatementDate);
+
+public sealed record DashboardSnapshot(
+    DateOnly Today,
+    DateOnly ReferenceDate,
+    long TotalBalanceCents,
+    IReadOnlyList<long> BalanceHistoryCents,
+    ForecastSummary Forecast,
+    IReadOnlyList<AccountOverview> Accounts,
+    PeriodSummary ThisPeriod,
+    PeriodSummary PreviousPeriod,
+    long AverageSpendingCents,
+    IReadOnlyList<MonthCashFlow> CashFlow,
+    IReadOnlyList<MerchantSpend> TopMerchants,
+    IReadOnlyList<CategorySpend> SpendingByCategory,
+    int UncategorizedCount,
+    BudgetMonth Budget,
+    IReadOnlyList<UpcomingItem> Upcoming,
+    IReadOnlyList<LedgerTxn> Recent,
+    IReadOnlyList<Insight> Insights,
+    int TransfersExcluded)
+{
+    /// <summary>The month the "this month" figures describe (latest month with statement data).</summary>
+    public DateOnly ReferenceMonth => new(ReferenceDate.Year, ReferenceDate.Month, 1);
+}
+
+/// <summary>Builds everything the dashboard shows in one pass over the accounts.</summary>
+public sealed class DashboardService(
+    IAccountRepository accounts,
+    ITransactionRepository transactions,
+    RecurringService recurring,
+    CategoryService categories,
+    IBudgetRepository budgets)
+{
+    public const int ForecastDays = 90;
+    public const int UpcomingDays = 30;
+    public const int CashFlowMonths = 12;
+    public const int StaleAfterDays = 35;
+
+    public async Task<DashboardSnapshot> GetAsync(DateOnly today, CancellationToken ct)
+    {
+        var tomorrow = today.AddDays(1);
+        var all = await accounts.GetAllAsync(ct);
+
+        // ---- Combined balance + history: balance at the start of each of the last 12 months, then today ----
+        // (The WinForms dashboard filled this array newest-first and then overwrote the last point with
+        // today's balance, so the sparkline ran backwards and its "this month" delta used the wrong month.)
+        var openingTotal = all.Sum(a => a.OpeningBalanceCents);
+        var totalBalance = openingTotal + await transactions.GetTotal(tomorrow, ct);
+        var currentMonth = new DateOnly(today.Year, today.Month, 1);
+        var history = new long[13];
+        for (var i = 0; i < 12; i++)
+            history[i] = openingTotal + await transactions.GetTotal(currentMonth.AddMonths(i - 11), ct);
+        history[12] = totalBalance;
+
+        // ---- Per account: statements horizon, recurring snapshot, balances ----
+        var horizons = new Dictionary<long, DateOnly?>();
+        var snapshots = new List<(string AccountName, RecurringSnapshot Snapshot)>();
+        foreach (var a in all)
+        {
+            horizons[a.Id] = await transactions.GetLastPostedDateAsync(a.Id, ct);
+            snapshots.Add((a.Name, await recurring.GetSnapshotAsync(a.Id, ct)));
+        }
+
+        // "This month" means the latest month we have statements for, so stale imports still show something useful.
+        var referenceDate = horizons.Values.Where(h => h.HasValue).Select(h => h!.Value).DefaultIfEmpty(today).Max();
+        if (referenceDate > today) referenceDate = today;
+        var refMonth = new DateOnly(referenceDate.Year, referenceDate.Month, 1);
+
+        var ledger = new List<LedgerTxn>();
+        var overviews = new List<AccountOverview>();
+        foreach (var a in all)
+        {
+            var rows = await transactions.GetForRangeAsync(a.Id, refMonth.AddMonths(-CashFlowMonths), tomorrow, ct);
+            ledger.AddRange(rows.Select(r => new LedgerTxn(r.Id, a.Id, a.Name, r.Date, r.Description ?? "", r.AmountCents, r.Source)
+            {
+                ExplicitCategoryId = r.CategoryId,
+            }));
+
+            async Task<long> BalanceBefore(DateOnly d) => a.OpeningBalanceCents + await transactions.GetSumBeforeDateAsync(a.Id, d, ct);
+
+            var balance = await BalanceBefore(tomorrow);
+            var asOf = horizons[a.Id] ?? today;
+            var change30 = await BalanceBefore(asOf.AddDays(1)) - await BalanceBefore(asOf.AddDays(-29));
+
+            // Six months of month-start balances ending at the statement date, so stale imports still show a trend.
+            var asOfMonth = new DateOnly(asOf.Year, asOf.Month, 1);
+            var points = new long[7];
+            for (var i = 0; i < 6; i++)
+                points[i] = await BalanceBefore(asOfMonth.AddMonths(i - 5));
+            points[6] = await BalanceBefore(asOf.AddDays(1));
+
+            overviews.Add(new AccountOverview(a.Id, a.Name, balance, change30, horizons[a.Id], points));
+        }
+
+        var resolver = await categories.GetResolverAsync(snapshots.Select(s => s.Snapshot), ct);
+        var marked = LedgerAnalytics.MarkTransfers(CategoryService.ApplyCategories(ledger, resolver));
+
+        // ---- This month vs the same days of last month, and vs the 3 months before ----
+        static DateOnly MonthEnd(DateOnly m) => m.AddMonths(1).AddDays(-1);
+        DateOnly SameDays(DateOnly monthStart) => Min(monthStart.AddDays(referenceDate.Day - 1), MonthEnd(monthStart));
+
+        var thisPeriod = LedgerAnalytics.Summarize(marked, refMonth, referenceDate);
+        var prevMonth = refMonth.AddMonths(-1);
+        var prevPeriod = LedgerAnalytics.Summarize(marked, prevMonth, SameDays(prevMonth));
+        var averageSpending = (long)Enumerable.Range(1, 3)
+            .Select(k => refMonth.AddMonths(-k))
+            .Select(m => LedgerAnalytics.Summarize(marked, m, SameDays(m)).SpendingCents)
+            .Average();
+
+        // ---- Forecast, upcoming ----
+        var forecast = await BuildForecastAsync(all.Select(a => a.Id).ToArray(), snapshots, today, totalBalance, ct);
+
+        var upcoming = all.Zip(snapshots)
+            .SelectMany(x => RecurringService.Project(x.Second.Snapshot, tomorrow, today.AddDays(UpcomingDays + 1))
+                .Select(p => new UpcomingItem(p.Date, p.Description, x.First.Id, x.First.Name, p.AmountCents,
+                    x.Second.Snapshot.Series.First(s => s.Series.Name == p.Description).Series.Cadence)))
+            .OrderBy(u => u.Date).ThenBy(u => u.AmountCents)
+            .ToArray();
+
+        var recent = marked.Where(t => t.Date <= today)
+            .OrderByDescending(t => t.Date).ThenByDescending(t => t.Id)
+            .Take(8)
+            .ToArray();
+
+        var budget = BudgetCalculator.Build(marked, resolver.Categories, await budgets.GetAllAsync(ct), refMonth, referenceDate);
+
+        var uncategorized = marked.Count(t => t.Date >= refMonth && t.Date <= referenceDate
+                                              && t.Category is null && (t.IsIncome || t.IsSpending));
+
+        var insights = BuildInsights(today, referenceDate, overviews, forecast, thisPeriod, prevPeriod,
+            averageSpending, marked, snapshots, uncategorized, budget);
+
+        return new DashboardSnapshot(
+            today, referenceDate, totalBalance, history, forecast, overviews,
+            thisPeriod, prevPeriod, averageSpending,
+            LedgerAnalytics.MonthlyCashFlow(marked, refMonth, CashFlowMonths),
+            LedgerAnalytics.TopMerchants(marked, refMonth, referenceDate, prevMonth, SameDays(prevMonth)),
+            LedgerAnalytics.SpendingByCategory(marked, refMonth, referenceDate, prevMonth, SameDays(prevMonth)),
+            uncategorized,
+            budget,
+            upcoming, recent, insights,
+            marked.Count(t => t.IsTransfer));
+    }
+
+    private async Task<ForecastSummary> BuildForecastAsync(
+        long[] accountIds,
+        List<(string AccountName, RecurringSnapshot Snapshot)> snapshots,
+        DateOnly today, long balanceToday, CancellationToken ct)
+    {
+        var end = today.AddDays(ForecastDays + 1);
+        var changes = new Dictionary<DateOnly, long>();
+        long catchUp = 0; // projected items between the last statement and today
+        foreach (var (_, snapshot) in snapshots)
+        {
+            foreach (var p in RecurringService.Project(snapshot, DateOnly.MinValue, end))
+            {
+                if (p.Date <= today) catchUp += p.AmountCents;
+                else changes[p.Date] = changes.GetValueOrDefault(p.Date) + p.AmountCents;
+            }
+        }
+
+        // Real transactions already entered for future dates (e.g. manual entries).
+        foreach (var id in accountIds)
+            foreach (var t in await transactions.GetForRangeAsync(id, today.AddDays(1), end, ct))
+                changes[t.Date] = changes.GetValueOrDefault(t.Date) + t.AmountCents;
+
+        var daily = new long[ForecastDays + 1];
+        daily[0] = balanceToday + catchUp;
+        for (var d = 1; d <= ForecastDays; d++)
+            daily[d] = daily[d - 1] + changes.GetValueOrDefault(today.AddDays(d));
+
+        var horizons = snapshots.Select(s => s.Snapshot.DataHorizon).Where(h => h.HasValue).Select(h => h!.Value).ToArray();
+        return new ForecastSummary(
+            daily,
+            snapshots.Sum(s => s.Snapshot.Series.Count(x => x.IsForecast)),
+            horizons.Length > 0 ? horizons.Min() : null);
+    }
+
+    /// <summary>Rules for the "Needs attention" list. Ordered by severity, at most eight.</summary>
+    public static IReadOnlyList<Insight> BuildInsights(
+        DateOnly today,
+        DateOnly referenceDate,
+        IReadOnlyList<AccountOverview> accounts,
+        ForecastSummary forecast,
+        PeriodSummary thisPeriod,
+        PeriodSummary prevPeriod,
+        long averageSpendingCents,
+        IReadOnlyList<LedgerTxn> ledger,
+        IReadOnlyList<(string AccountName, RecurringSnapshot Snapshot)> recurringByAccount,
+        int uncategorizedCount = 0,
+        BudgetMonth? budget = null)
+    {
+        var c = CultureInfo.CurrentCulture;
+        string Money(long cents) => (cents / 100m).ToString("C", c);
+        var monthName = referenceDate.ToString("MMMM", c);
+        var list = new List<Insight>();
+
+        // 1. Projected overdraft
+        var daily = forecast.DailyCents;
+        var firstNegative = Enumerable.Range(0, daily.Count).FirstOrDefault(i => daily[i] < 0, -1);
+        if (firstNegative >= 0)
+        {
+            var low = daily.Min();
+            list.Add(new Insight(
+                firstNegative <= UpcomingDays ? InsightSeverity.Critical : InsightSeverity.Warning,
+                firstNegative == 0 ? "Projected balance is already negative" : $"Balance projected to go negative in {firstNegative} days",
+                $"Combined balance drops below zero around {today.AddDays(firstNegative):MMM d} and bottoms out at {Money(low)}. " +
+                "Forecasts only include recurring items.",
+                InsightAction.Recurring));
+        }
+
+        // 2. Stale statements (one item, however many accounts are behind)
+        var stale = accounts.Where(a => a.StatementsThrough is { } s && s < today.AddDays(-StaleAfterDays)).ToArray();
+        if (stale.Length == 1)
+        {
+            list.Add(new Insight(
+                InsightSeverity.Warning,
+                $"{stale[0].Name}: statements end {stale[0].StatementsThrough:MMM d, yyyy}",
+                "Import a newer statement to keep balances and forecasts accurate.",
+                InsightAction.Import));
+        }
+        else if (stale.Length > 1)
+        {
+            var oldest = stale.Min(a => a.StatementsThrough!.Value);
+            var newest = stale.Max(a => a.StatementsThrough!.Value);
+            list.Add(new Insight(
+                InsightSeverity.Warning,
+                $"{stale.Length} accounts need newer statements",
+                (oldest == newest ? $"Statements end {oldest:MMM d, yyyy} for " : $"Statements end between {oldest:MMM d, yyyy} and {newest:MMM d, yyyy} for ") +
+                string.Join(", ", stale.Select(a => a.Name)) + ". Import newer ones to keep balances and forecasts accurate.",
+                InsightAction.Import));
+        }
+
+        // 3. Spending vs the 3-month average for the same days
+        if (averageSpendingCents > 0 && thisPeriod.SpendingCents > 0)
+        {
+            var change = (double)(thisPeriod.SpendingCents - averageSpendingCents) / averageSpendingCents;
+            if (Math.Abs(change) >= 0.15)
+            {
+                list.Add(new Insight(
+                    change > 0 ? InsightSeverity.Warning : InsightSeverity.Good,
+                    $"Spending is {(change > 0 ? "up" : "down")} {Math.Abs(change):P0} in {monthName}",
+                    $"{Money(thisPeriod.SpendingCents)} through {referenceDate:MMM d} vs a {Money(averageSpendingCents)} average for the same days of the previous 3 months."));
+            }
+        }
+
+        // 4. Earned vs spent
+        if (thisPeriod.IncomeCents > 0 || thisPeriod.SpendingCents > 0)
+        {
+            list.Add(thisPeriod.NetCents < 0
+                ? new Insight(InsightSeverity.Warning, $"You spent more than you earned in {monthName}",
+                    $"Spending {Money(thisPeriod.SpendingCents)} vs income {Money(thisPeriod.IncomeCents)} ({Money(thisPeriod.NetCents)}).")
+                : new Insight(InsightSeverity.Good, $"You kept {thisPeriod.SavingsRate:P0} of your income in {monthName}",
+                    $"Income {Money(thisPeriod.IncomeCents)}, spending {Money(thisPeriod.SpendingCents)}, net {Money(thisPeriod.NetCents)}."));
+        }
+
+        // 5. Unusually large one-off charges this month (not recurring, not transfers)
+        var recurringIds = recurringByAccount
+            .SelectMany(r => r.Snapshot.Series)
+            .SelectMany(s => s.Series.TransactionIds)
+            .ToHashSet();
+        var monthStart = new DateOnly(referenceDate.Year, referenceDate.Month, 1);
+        var typical = ledger
+            .Where(t => t.IsSpending && t.Date >= monthStart.AddMonths(-6) && !recurringIds.Contains(t.Id))
+            .Select(t => -t.AmountCents)
+            .OrderBy(x => x)
+            .ToArray();
+        if (typical.Length >= 10)
+        {
+            var median = typical[typical.Length / 2];
+            var threshold = Math.Max(median * 5, 20000); // 5x a typical purchase and at least $200
+            foreach (var t in ledger
+                         .Where(t => t.IsSpending && t.Date >= monthStart && t.Date <= referenceDate
+                                     && !recurringIds.Contains(t.Id) && !IsBillPayment(t.Description)
+                                     && -t.AmountCents >= threshold)
+                         .OrderBy(t => t.AmountCents)
+                         .Take(2))
+            {
+                list.Add(new Insight(
+                    InsightSeverity.Info,
+                    $"Large charge: {t.Description}",
+                    $"{Money(-t.AmountCents)} on {t.Date:MMM d} in {t.AccountName}, about {(double)-t.AmountCents / median:0}x your typical purchase.",
+                    InsightAction.Account, t.AccountId, t.Date));
+            }
+        }
+
+        // 6. Recurring changes: newly started and recently stopped
+        foreach (var (accountName, snapshot) in recurringByAccount)
+        {
+            if (snapshot.DataHorizon is not { } horizon) continue;
+            foreach (var s in snapshot.Series)
+            {
+                var kind = s.Series.Kind == RecurringKind.Bill ? "bill" : "income";
+                if (s.IsActive && s.Series.FirstSeen >= horizon.AddDays(-75))
+                {
+                    list.Add(new Insight(InsightSeverity.Info, $"New recurring {kind}: {s.Series.Name}",
+                        $"{Money(Math.Abs(s.Series.AmountCents))} {s.Series.Cadence.ToString().ToLowerInvariant()} in {accountName}, first seen {s.Series.FirstSeen:MMM d}.",
+                        InsightAction.Recurring, snapshot.AccountId));
+                }
+                else if (!s.IsActive && s.Series.LastSeen >= horizon.AddDays(-120))
+                {
+                    list.Add(new Insight(InsightSeverity.Info, $"Recurring {kind} stopped: {s.Series.Name}",
+                        $"Last seen {s.Series.LastSeen:MMM d} in {accountName}. It is no longer in your forecast.",
+                        InsightAction.Recurring, snapshot.AccountId));
+                }
+            }
+        }
+
+        // 7. Budgets: over budget, then on pace to go over
+        if (budget is not null)
+        {
+            foreach (var b in budget.Budgeted.Where(b => b.Status == BudgetStatus.OverBudget)
+                         .OrderBy(b => b.RemainingCents).Take(3))
+            {
+                list.Add(new Insight(InsightSeverity.Warning, $"Over budget: {b.Category.Name}",
+                    $"{Money(b.SpentCents)} spent of {Money(b.BudgetCents ?? 0)} in {monthName}, over by {Money(-b.RemainingCents)}.",
+                    InsightAction.Budgets));
+            }
+            foreach (var b in budget.Budgeted.Where(b => b.Status == BudgetStatus.OnPaceToExceed)
+                         .OrderByDescending(b => b.ProjectedCents - b.BudgetCents).Take(2))
+            {
+                list.Add(new Insight(InsightSeverity.Info, $"{b.Category.Name} is on pace to go over",
+                    $"At this pace you'll spend about {Money(b.ProjectedCents ?? 0)} this month against a {Money(b.BudgetCents ?? 0)} budget.",
+                    InsightAction.Budgets));
+            }
+        }
+
+        // 8. Uncategorised transactions this month
+        if (uncategorizedCount > 0)
+        {
+            list.Add(new Insight(
+                InsightSeverity.Info,
+                $"{uncategorizedCount} transaction{(uncategorizedCount == 1 ? "" : "s")} in {monthName} need a category",
+                "Categorize a merchant once and every past and future transaction from it follows.",
+                InsightAction.Categories));
+        }
+
+        return list.OrderBy(i => i.Severity).Take(8).ToArray();
+    }
+
+    private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;
+
+    private static readonly HashSet<string> PaymentWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "PAYMENT", "PAYMENTS", "PMT", "PYMT", "EPAYMENT", "AUTOPAY", "AUTOPYMT",
+    };
+
+    /// <summary>
+    /// Credit-card and loan payments ("EXAMPLE EPAYMENT ACH PMT", "EXAMPLE CREDIT CRD AUTOPAY") move money to
+    /// another account rather than buying something, so they aren't flagged as unusual purchases.
+    /// </summary>
+    public static bool IsBillPayment(string description) =>
+        description.Split([' ', '*', '-', '/'], StringSplitOptions.RemoveEmptyEntries).Any(PaymentWords.Contains);
+}

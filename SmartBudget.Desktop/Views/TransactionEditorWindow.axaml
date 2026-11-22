@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+        x:Class="SmartBudget.Desktop.Views.TransactionEditorWindow"
+        x:DataType="vm:TransactionEditorViewModel"
+        Title="{Binding Heading}"
+        Icon="/Assets/SmartBudget.ico"
+        Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+
+    <StackPanel Margin="24,16" Spacing="12">
+        <TextBlock Text="{Binding Heading}" FontSize="19" FontWeight="Bold" />
+
+        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+            <TextBlock Text="Date" VerticalAlignment="Center" />
+            <CalendarDatePicker Grid.Column="1" SelectedDate="{Binding Date}" HorizontalAlignment="Stretch" />
+
+            <TextBlock Grid.Row="1" Text="Description" VerticalAlignment="Center" />
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Description}" />
+
+            <TextBlock Grid.Row="2" Text="Memo" VerticalAlignment="Center" />
+            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Memo}" />
+
+            <TextBlock Grid.Row="3" Text="Amount" VerticalAlignment="Center" />
+            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding AmountText}"
+                     PlaceholderText="e.g. 12.50 (deposit) or -25.00 (charge)" />
+
+            <TextBlock Grid.Row="4" Text="Category" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding CategoryOptions}"
+                      SelectedItem="{Binding SelectedCategory}" HorizontalAlignment="Stretch" MaxDropDownHeight="360" />
+        </Grid>
+
+        <TextBlock Classes="error" Text="{Binding Error}" MinHeight="20" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="accent" Content="Save" Command="{Binding SaveCommand}" IsDefault="True" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

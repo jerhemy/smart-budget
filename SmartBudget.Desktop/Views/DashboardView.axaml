@@ -1,0 +1,500 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+             xmlns:c="using:SmartBudget.Desktop.Controls"
+             x:Class="SmartBudget.Desktop.Views.DashboardView"
+             x:DataType="vm:DashboardViewModel">
+
+    <UserControl.Styles>
+        <!-- Dark hero cards: accent follows the sign of the value -->
+        <Style Selector="Border.card Border.accentBar"><Setter Property="Background" Value="#78AAFF" /></Style>
+        <Style Selector="Border.card TextBlock.balance"><Setter Property="Foreground" Value="#78AAFF" /></Style>
+        <Style Selector="Border.card c|Sparkline"><Setter Property="Stroke" Value="#78AAFF" /></Style>
+        <Style Selector="Border.card.positive Border.accentBar"><Setter Property="Background" Value="#32CD78" /></Style>
+        <Style Selector="Border.card.positive TextBlock.balance"><Setter Property="Foreground" Value="#32CD78" /></Style>
+        <Style Selector="Border.card.positive c|Sparkline"><Setter Property="Stroke" Value="#32CD78" /></Style>
+        <Style Selector="Border.card.negative Border.accentBar"><Setter Property="Background" Value="#EB5050" /></Style>
+        <Style Selector="Border.card.negative TextBlock.balance"><Setter Property="Foreground" Value="#EB5050" /></Style>
+        <Style Selector="Border.card.negative c|Sparkline"><Setter Property="Stroke" Value="#EB5050" /></Style>
+        <Style Selector="TextBlock.footer"><Setter Property="Foreground" Value="#AAAFBE" /></Style>
+        <Style Selector="TextBlock.footer.up"><Setter Property="Foreground" Value="#32CD78" /></Style>
+        <Style Selector="TextBlock.footer.down"><Setter Property="Foreground" Value="#EB5050" /></Style>
+        <Style Selector="TextBlock.onDark"><Setter Property="Foreground" Value="#AAAFBE" /></Style>
+        <Style Selector="TextBlock.onDarkValue"><Setter Property="Foreground" Value="#EBFFFFFF" /></Style>
+        <Style Selector="TextBlock.onDarkValue.positive"><Setter Property="Foreground" Value="#32CD78" /></Style>
+        <Style Selector="TextBlock.onDarkValue.negative"><Setter Property="Foreground" Value="#EB5050" /></Style>
+
+        <!-- Light panels -->
+        <Style Selector="Border.panel">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#E3E6EA" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="18,14" />
+        </Style>
+        <Style Selector="TextBlock.panelTitle">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="#6B7280" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.empty">
+            <Setter Property="Foreground" Value="#8A8F98" />
+            <Setter Property="Margin" Value="0,8" />
+        </Style>
+        <Style Selector="Button.link">
+            <Setter Property="Foreground" Value="#2a78d6" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Button.link:pointerover TextBlock">
+            <Setter Property="TextDecorations" Value="Underline" />
+        </Style>
+        <Style Selector="Button.row">
+            <Setter Property="Padding" Value="6,6" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="Button.row:pointerover">
+            <Setter Property="Background" Value="#F3F5F8" />
+        </Style>
+        <Style Selector="TextBlock.stale">
+            <Setter Property="Foreground" Value="#9A6700" />
+        </Style>
+
+        <!-- Insight status badges: colour + glyph + word -->
+        <Style Selector="Border.badge">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Background" Value="#2a78d6" />
+        </Style>
+        <Style Selector="Border.badge TextBlock">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.badge.critical"><Setter Property="Background" Value="#d03b3b" /></Style>
+        <Style Selector="Border.badge.warning"><Setter Property="Background" Value="#fab219" /></Style>
+        <Style Selector="Border.badge.warning TextBlock"><Setter Property="Foreground" Value="#3D2A00" /></Style>
+        <Style Selector="Border.badge.good"><Setter Property="Background" Value="#0ca30c" /></Style>
+
+        <Style Selector="TextBlock.budgetStatus"><Setter Property="Foreground" Value="#52514e" /></Style>
+        <Style Selector="TextBlock.budgetStatus.warning"><Setter Property="Foreground" Value="#8A5A00" /></Style>
+        <Style Selector="TextBlock.budgetStatus.over"><Setter Property="Foreground" Value="#B42318" /></Style>
+        <Style Selector="ProgressBar.share.uncategorized">
+            <Setter Property="Foreground" Value="#9AA3AE" />
+        </Style>
+        <Style Selector="ProgressBar.share">
+            <Setter Property="MinHeight" Value="6" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Foreground" Value="#2a78d6" />
+            <Setter Property="Background" Value="#EEF1F5" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:BalanceCardViewModel">
+            <Border Classes="card" Classes.positive="{Binding IsPositive}" Classes.negative="{Binding IsNegative}"
+                    Height="180" CornerRadius="12" BorderBrush="#323746" BorderThickness="1">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                        <GradientStop Color="#181A20" Offset="0" />
+                        <GradientStop Color="#121419" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Grid ColumnDefinitions="Auto,*,112" RowDefinitions="*,Auto" Margin="10,14,16,12">
+                    <Border Grid.RowSpan="2" Classes="accentBar" Width="4" CornerRadius="2" Opacity="0.86" />
+                    <StackPanel Grid.Column="1" Margin="14,0,8,0" Spacing="4">
+                        <TextBlock Text="{Binding Title}" Foreground="#EBFFFFFF" FontSize="14" FontWeight="Bold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Subtitle}" Foreground="#AAAFBE" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="balance" Text="{Binding Value, StringFormat='{}{0:C}'}"
+                                   FontSize="28" FontWeight="Bold" Margin="0,10,0,0" />
+                        <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}"
+                                   Foreground="#E0B050" FontSize="11" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <c:Sparkline Grid.Column="2" Values="{Binding Sparkline}" Margin="0,14,0,6" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="footer"
+                               Classes.up="{Binding IsFooterUp}" Classes.down="{Binding IsFooterDown}"
+                               Text="{Binding FooterText}" FontWeight="Bold" FontSize="12"
+                               HorizontalAlignment="Right" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <ScrollViewer>
+        <StackPanel Margin="24,20,24,24" Spacing="16" MaxWidth="1400">
+
+            <StackPanel Spacing="2">
+                <TextBlock Classes="pageTitle" Text="{Binding Title}" />
+                <TextBlock Classes="muted" Text="{Binding ReferenceNote}"
+                           IsVisible="{Binding ReferenceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
+            <!-- ============ Hero row ============ -->
+            <Grid ColumnDefinitions="*,16,*,16,*">
+                <ContentControl Content="{Binding CurrentCard}" HorizontalContentAlignment="Stretch" />
+                <ContentControl Grid.Column="2" Content="{Binding ForecastCard}" HorizontalContentAlignment="Stretch" />
+
+                <!-- This month -->
+                <Border Grid.Column="4" Height="180" CornerRadius="12" BorderBrush="#323746" BorderThickness="1">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                            <GradientStop Color="#181A20" Offset="0" />
+                            <GradientStop Color="#121419" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,14,18,12">
+                        <TextBlock Text="{Binding PeriodTitle}" Foreground="#EBFFFFFF" FontSize="14" FontWeight="Bold" />
+                        <TextBlock Grid.Row="1" Text="{Binding PeriodSubtitle}" Foreground="#AAAFBE" FontSize="11.5"
+                                   TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,64" RowDefinitions="Auto,Auto,Auto" RowSpacing="4"
+                              VerticalAlignment="Center">
+                            <TextBlock Classes="onDark" Text="Income" />
+                            <TextBlock Grid.Column="1" Classes="onDarkValue" FontWeight="SemiBold"
+                                       Text="{Binding PeriodIncome, StringFormat='{}{0:C}'}" />
+                            <TextBlock Grid.Column="2" Classes="onDark" FontSize="11" HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" Text="{Binding IncomeChangeText}" />
+                            <TextBlock Grid.Row="1" Classes="onDark" Text="Spending" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="onDarkValue" FontWeight="SemiBold"
+                                       Text="{Binding PeriodSpending, StringFormat='{}{0:C}'}" />
+                            <TextBlock Grid.Row="1" Grid.Column="2" Classes="onDark" FontSize="11" HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" Text="{Binding SpendingChangeText}" />
+                            <TextBlock Grid.Row="2" Classes="onDark" Text="Net" FontWeight="Bold" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="onDarkValue" FontSize="22" FontWeight="Bold"
+                                       Classes.positive="{Binding IsPeriodNetPositive}" Classes.negative="{Binding IsPeriodNetNegative}"
+                                       Text="{Binding PeriodNet, StringFormat='{}{0:C}'}" />
+                        </Grid>
+                        <TextBlock Grid.Row="3" Classes="onDark" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right"
+                                   Text="{Binding SavingsRateText}" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ============ Cash flow + Needs attention ============ -->
+            <Grid ColumnDefinitions="2*,16,*">
+                <Border Classes="panel">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto">
+                            <StackPanel>
+                                <TextBlock Classes="panelTitle" Text="Cash flow" />
+                                <TextBlock Classes="muted" Text="Last 12 months" />
+                            </StackPanel>
+                            <ToggleButton Grid.Column="1" IsChecked="{Binding ShowCashFlowTable}" Content="Table"
+                                          VerticalAlignment="Top" ToolTip.Tip="Show the numbers as a table" />
+                        </Grid>
+
+                        <!-- Legend: always present for 2+ series -->
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="16" Margin="0,10,0,4"
+                                    IsVisible="{Binding !ShowCashFlowTable}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="10" Height="10" CornerRadius="2" Background="#2a78d6" VerticalAlignment="Center" />
+                                <TextBlock Classes="muted" Text="Income" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="10" Height="10" CornerRadius="2" Background="#e34948" VerticalAlignment="Center" />
+                                <TextBlock Classes="muted" Text="Spending" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Ellipse Width="9" Height="9" Fill="#1f2328" VerticalAlignment="Center" />
+                                <TextBlock Classes="muted" Text="Net" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel DockPanel.Dock="Bottom" Spacing="2" Margin="0,8,0,0">
+                            <TextBlock Classes="muted" Text="{Binding CashFlowSummary}" TextWrapping="Wrap" />
+                            <TextBlock Classes="muted" Text="{Binding TransfersNote}" TextWrapping="Wrap"
+                                       IsVisible="{Binding TransfersNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+
+                        <Grid Height="260">
+                            <c:CashFlowChart Points="{Binding CashFlow}" IsVisible="{Binding !ShowCashFlowTable}" />
+                            <DockPanel IsVisible="{Binding ShowCashFlowTable}" Margin="0,8,0,0">
+                                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,*,*,*" Margin="8,0,24,4">
+                                    <TextBlock Classes="muted" FontWeight="SemiBold" Text="Month" />
+                                    <TextBlock Grid.Column="1" Classes="muted" FontWeight="SemiBold" Text="Income" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="2" Classes="muted" FontWeight="SemiBold" Text="Spending" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="3" Classes="muted" FontWeight="SemiBold" Text="Net" HorizontalAlignment="Right" />
+                                </Grid>
+                                <ScrollViewer>
+                                    <ItemsControl ItemsSource="{Binding CashFlowRows}" Margin="8,0,24,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:CashFlowRowViewModel">
+                                                <Grid ColumnDefinitions="*,*,*,*" Margin="0,3">
+                                                    <TextBlock Text="{Binding Month}" />
+                                                    <TextBlock Grid.Column="1" HorizontalAlignment="Right" Text="{Binding Income, StringFormat='{}{0:C}'}" />
+                                                    <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{Binding Spending, StringFormat='{}{0:C}'}" />
+                                                    <TextBlock Grid.Column="3" HorizontalAlignment="Right" Classes="money"
+                                                               Classes.positive="{Binding IsNetPositive}" Classes.negative="{Binding IsNetNegative}"
+                                                               Text="{Binding Net, StringFormat='{}{0:C}'}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Column="2" Classes="panel">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="Needs attention" Margin="0,0,0,8" />
+                        <TextBlock DockPanel.Dock="Top" Classes="empty" Text="Nothing needs your attention right now."
+                                   IsVisible="{Binding !HasInsights}" />
+                        <ScrollViewer MaxHeight="340">
+                            <ItemsControl ItemsSource="{Binding Insights}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:InsightItemViewModel">
+                                        <Grid ColumnDefinitions="Auto,*" Margin="0,6,4,8">
+                                            <Border Classes="badge" Classes.critical="{Binding IsCritical}"
+                                                    Classes.warning="{Binding IsWarning}" Classes.good="{Binding IsGood}"
+                                                    VerticalAlignment="Top" Margin="0,1,10,0" ToolTip.Tip="{Binding SeverityText}">
+                                                <TextBlock Text="{Binding Glyph}" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                                                    <Run Text="{Binding SeverityText}" Foreground="#6B7280" FontWeight="Normal" />
+                                                    <Run Text="·" Foreground="#6B7280" FontWeight="Normal" />
+                                                    <Run Text="{Binding Title}" />
+                                                </TextBlock>
+                                                <TextBlock Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                                <Button Classes="link" Theme="{StaticResource PlainButton}" IsVisible="{Binding HasAction}"
+                                                        Command="{Binding ActionCommand}" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                                    <TextBlock Text="{Binding ActionText, StringFormat='{}{0} ›'}" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- ============ Upcoming / Top spending / Accounts ============ -->
+            <Grid ColumnDefinitions="*,16,*,16,*">
+                <!-- Upcoming -->
+                <Border Classes="panel">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto">
+                            <StackPanel>
+                                <TextBlock Classes="panelTitle" Text="Upcoming 30 days" />
+                                <TextBlock Classes="muted" Text="Projected from recurring transactions" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="link" Theme="{StaticResource PlainButton}"
+                                    Command="{Binding OpenRecurringCommand}" VerticalAlignment="Top">
+                                <TextBlock Text="Recurring ›" />
+                            </Button>
+                        </Grid>
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" IsVisible="{Binding HasUpcoming}">
+                            <TextBlock Classes="muted" Text="{Binding UpcomingMore}" />
+                            <TextBlock FontWeight="SemiBold" FontSize="12" Text="{Binding UpcomingSummary}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,8,0,0">
+                            <TextBlock Classes="empty" Text="No recurring bills or income expected." IsVisible="{Binding !HasUpcoming}" />
+                            <ItemsControl ItemsSource="{Binding Upcoming}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:UpcomingItemViewModel">
+                                        <Grid ColumnDefinitions="82,*,Auto" Margin="0,4">
+                                            <TextBlock Classes="muted" Text="{Binding DateText}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding AccountName}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBlock Grid.Column="2" Classes="money" Classes.positive="{Binding IsPositive}"
+                                                       Classes.negative="{Binding IsNegative}" VerticalAlignment="Center"
+                                                       Text="{Binding Amount, StringFormat='{}{0:C}'}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Top spending: by category (default) or by merchant -->
+                <Border Grid.Column="2" Classes="panel">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel>
+                                <TextBlock Classes="panelTitle" Text="Top spending" />
+                                <TextBlock Classes="muted" Text="{Binding TopSpendingSubtitle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                <ToggleButton Content="Categories" IsChecked="{Binding ShowCategories, Mode=OneWay}"
+                                              Command="{Binding SetShowMerchantsCommand}" CommandParameter="False"
+                                              Padding="8,2" FontSize="12" CornerRadius="4,0,0,4" />
+                                <ToggleButton Content="Merchants" IsChecked="{Binding ShowMerchants, Mode=OneWay}"
+                                              Command="{Binding SetShowMerchantsCommand}" CommandParameter="True"
+                                              Padding="8,2" FontSize="12" CornerRadius="0,4,4,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel IsVisible="{Binding ShowCategories}">
+                            <TextBlock Classes="empty" Text="No spending this month." IsVisible="{Binding !HasTopCategories}" />
+                            <ItemsControl ItemsSource="{Binding TopCategories}" Margin="0,8,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SpendItemViewModel">
+                                        <StackPanel Margin="0,4,0,8" Spacing="3">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                                <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding Amount, StringFormat='{}{0:C}'}" />
+                                            </Grid>
+                                            <ProgressBar Classes="share" Classes.uncategorized="{Binding IsUncategorized}"
+                                                         Minimum="0" Maximum="100" Value="{Binding Share}" />
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Classes="muted" Text="{Binding CountText}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding ChangeText}" Margin="8,0,0,0" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Classes="link" Theme="{StaticResource PlainButton}" Command="{Binding OpenCategoriesCommand}">
+                                <TextBlock Text="All categories ›" />
+                            </Button>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding ShowMerchants}">
+                            <TextBlock Classes="empty" Text="No spending this month." IsVisible="{Binding !HasTopMerchants}" />
+                            <ItemsControl ItemsSource="{Binding TopMerchants}" Margin="0,8,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SpendItemViewModel">
+                                        <StackPanel Margin="0,4,0,8" Spacing="3">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                                <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding Amount, StringFormat='{}{0:C}'}" />
+                                            </Grid>
+                                            <ProgressBar Classes="share" Minimum="0" Maximum="100" Value="{Binding Share}" />
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Classes="muted" Text="{Binding CountText}" />
+                                                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding ChangeText}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Accounts -->
+                <Border Grid.Column="4" Classes="panel">
+                    <StackPanel>
+                        <TextBlock Classes="panelTitle" Text="Accounts" />
+                        <TextBlock Classes="muted" Text="Balance today  •  6-month trend to last statement" />
+                        <TextBlock Classes="empty" Text="Import a statement to add an account." IsVisible="{Binding !Accounts.Count}" />
+                        <ItemsControl ItemsSource="{Binding Accounts}" Margin="-6,6,-6,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AccountItemViewModel">
+                                    <Button Classes="row" Theme="{StaticResource PlainButton}" Command="{Binding OpenCommand}"
+                                            ToolTip.Tip="Open account calendar">
+                                        <Grid ColumnDefinitions="*,72" RowDefinitions="Auto,Auto,Auto,Auto">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Row="1" Classes="money" FontSize="18" FontWeight="Bold"
+                                                       Classes.negative="{Binding IsNegative}"
+                                                       Text="{Binding Balance, StringFormat='{}{0:C}'}" />
+                                            <TextBlock Grid.Row="2" Classes="muted" Classes.stale="{Binding IsStale}"
+                                                       Text="{Binding StatementsText}" />
+                                            <c:Sparkline Grid.Column="1" Grid.RowSpan="2" Values="{Binding Sparkline}"
+                                                         Stroke="#2a78d6" Height="34" Margin="8,2,0,0" />
+                                            <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Classes="muted"
+                                                       Text="{Binding ChangeText}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ============ Budgets ============ -->
+            <Border Classes="panel">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel>
+                            <TextBlock Classes="panelTitle" Text="Budgets" />
+                            <TextBlock Classes="muted" Text="{Binding BudgetSubtitle}" IsVisible="{Binding HasBudgets}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="link" Theme="{StaticResource PlainButton}" Command="{Binding OpenBudgetsCommand}"
+                                VerticalAlignment="Top" IsVisible="{Binding HasBudgets}">
+                            <TextBlock Text="All budgets ›" />
+                        </Button>
+                    </Grid>
+
+                    <StackPanel IsVisible="{Binding !HasBudgets}" Spacing="8" Margin="0,8,0,0">
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Set monthly budgets per category to see how each month is going. SmartBudget can suggest amounts from your last 3 months of spending." />
+                        <Button Classes="accent" Content="Set up budgets" Command="{Binding SetUpBudgetsCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+
+                    <StackPanel IsVisible="{Binding HasBudgets}" Margin="0,10,0,0" Spacing="4">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding BudgetSummary}" VerticalAlignment="Center" />
+                            <c:BudgetMeter Grid.Column="1" Margin="16,0" Fraction="{Binding BudgetFraction}"
+                                           Pace="{Binding BudgetPace}" Tone="{Binding BudgetTone}" />
+                            <TextBlock Grid.Column="2" Text="{Binding BudgetRemaining}" VerticalAlignment="Center"
+                                       FontSize="12" Foreground="#52514e" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding BudgetRows}" Margin="0,8,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BudgetRowViewModel">
+                                    <Grid ColumnDefinitions="140,*,150" Margin="0,4,24,4">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <c:BudgetMeter Grid.Column="1" Margin="8,0" Fraction="{Binding Fraction}"
+                                                       Pace="{Binding Pace}" Tone="{Binding Tone}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding AmountText}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                            <TextBlock Classes="budgetStatus" Classes.warning="{Binding IsWarning}" Classes.over="{Binding IsOver}"
+                                                       Text="{Binding StatusText}" FontSize="11" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ============ Recent transactions ============ -->
+            <Border Classes="panel">
+                <StackPanel>
+                    <TextBlock Classes="panelTitle" Text="Recent transactions" />
+                    <TextBlock Classes="empty" Text="No transactions yet." IsVisible="{Binding !HasRecent}" />
+                    <ItemsControl ItemsSource="{Binding Recent}" Margin="-6,6,-6,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RecentItemViewModel">
+                                <Button Classes="row" Theme="{StaticResource PlainButton}" Command="{Binding OpenCommand}"
+                                        ToolTip.Tip="Show in the account calendar">
+                                    <Grid ColumnDefinitions="70,*,Auto,240,120">
+                                        <TextBlock Classes="muted" Text="{Binding DateText}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Description}" TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <Border Grid.Column="2" IsVisible="{Binding IsTransfer}" Background="#EEF1F5"
+                                                CornerRadius="4" Padding="6,1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Transfer" FontSize="11" Foreground="#52514e" />
+                                        </Border>
+                                        <TextBlock Grid.Column="3" Classes="muted" Text="{Binding AccountName}"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="4" Classes="money" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   Classes.positive="{Binding IsPositive}" Classes.negative="{Binding IsNegative}"
+                                                   Text="{Binding Amount, StringFormat='{}{0:C}'}" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

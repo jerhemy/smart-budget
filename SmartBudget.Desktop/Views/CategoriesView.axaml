@@ -1,0 +1,221 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+             xmlns:cat="using:SmartBudget.Domain.Categories"
+             x:Class="SmartBudget.Desktop.Views.CategoriesView"
+             x:DataType="vm:CategoriesViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="#6B7280" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.groupHeader">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#3B4350" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="ProgressBar.share">
+            <Setter Property="MinHeight" Value="6" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Foreground" Value="#2a78d6" />
+            <Setter Property="Background" Value="#EEF1F5" />
+        </Style>
+        <!-- Income rows use the sequential second hue so they aren't confused with spending -->
+        <Style Selector="ProgressBar.share.income">
+            <Setter Property="Foreground" Value="#1baf7a" />
+        </Style>
+        <Style Selector="ProgressBar.share.uncategorized">
+            <Setter Property="Foreground" Value="#9AA3AE" />
+        </Style>
+        <Style Selector="Border.panel">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#E3E6EA" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16,12" />
+        </Style>
+        <Style Selector="Border.source">
+            <Setter Property="Background" Value="#EEF1F5" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,1" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="24,20,24,24">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Classes="pageTitle" Text="{Binding Title}" />
+                <TextBlock Classes="muted" Text="Categories are worked out from your rules each time, so a new rule also updates past transactions." />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Content="‹" Command="{Binding PreviousMonthCommand}" Width="36" HorizontalContentAlignment="Center" />
+                <TextBlock Text="{Binding MonthTitle}" FontSize="16" FontWeight="Bold" Width="170"
+                           TextAlignment="Center" VerticalAlignment="Center" />
+                <Button Content="›" Command="{Binding NextMonthCommand}" Width="36" HorizontalContentAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <TabControl SelectedIndex="{Binding SelectedTab}" Padding="0,8,0,0">
+            <!-- ============ Spending ============ -->
+            <TabItem Header="By category">
+                <Grid ColumnDefinitions="*,16,*">
+                    <Border Classes="panel">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,8">
+                                <TextBlock>
+                                    <Run Text="Spending " />
+                                    <Run Text="{Binding MonthSpending, StringFormat='{}{0:C}'}" FontWeight="Bold" />
+                                    <Run Text="   •   Income " />
+                                    <Run Text="{Binding MonthIncome, StringFormat='{}{0:C}'}" FontWeight="Bold" />
+                                </TextBlock>
+                                <TextBlock Classes="muted" Text="{Binding ExcludedText}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <TextBlock DockPanel.Dock="Top" Classes="muted" Text="No transactions this month."
+                                       IsVisible="{Binding !HasRows}" />
+                            <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" Background="Transparent">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CategoryRowViewModel">
+                                        <StackPanel Spacing="3">
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsGroupStart}" Margin="0,6,0,2">
+                                                <TextBlock Classes="groupHeader" Text="{Binding GroupName}" />
+                                                <TextBlock Grid.Column="1" Classes="groupHeader"
+                                                           Text="{Binding GroupTotal, StringFormat='{}{0:C}'}" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto" Margin="8,0,0,0">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" FontWeight="SemiBold"
+                                                           Text="{Binding Amount, StringFormat='{}{0:C}'}" />
+                                            </Grid>
+                                            <ProgressBar Classes="share" Classes.income="{Binding IsIncome}"
+                                                         Classes.uncategorized="{Binding IsUncategorized}"
+                                                         Margin="8,0,0,0" Minimum="0" Maximum="100" Value="{Binding Share}" />
+                                            <Grid ColumnDefinitions="*,Auto" Margin="8,0,0,0">
+                                                <TextBlock Classes="muted" Text="{Binding CountText}" />
+                                                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding ChangeText}"
+                                                           ToolTip.Tip="Change vs the previous month" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Classes="panel">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <TextBlock FontSize="15" FontWeight="SemiBold"
+                                           Text="{Binding SelectedRow.Name, FallbackValue='Transactions'}" />
+                                <TextBlock Classes="muted" Text="Select a category to see its transactions. Use Change to recategorize."
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ScrollViewer>
+                                <ItemsControl ItemsSource="{Binding SelectedTransactions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CategoryTxnViewModel">
+                                            <Grid ColumnDefinitions="56,*,Auto,Auto" Margin="0,4">
+                                                <TextBlock Classes="muted" Text="{Binding DateText}" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                                    <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <TextBlock Classes="muted" Text="{Binding AccountName}" TextTrimming="CharacterEllipsis" />
+                                                        <Border Classes="source" IsVisible="{Binding SourceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                            <TextBlock Text="{Binding SourceText}" FontSize="11" Foreground="#3B4350" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Classes="money" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                           Classes.positive="{Binding IsPositive}" Classes.negative="{Binding IsNegative}"
+                                                           Text="{Binding Amount, StringFormat='{}{0:C}'}" />
+                                                <Button Grid.Column="3" Content="Change…" Command="{Binding ChangeCommand}"
+                                                        VerticalAlignment="Center" Padding="8,3" FontSize="12" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ============ Needs review ============ -->
+            <TabItem Header="{Binding ReviewHeader}">
+                <Border Classes="panel">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Uncategorized merchants from the last 6 months, biggest first. Pick a category and apply: every past and future transaction from that merchant follows." />
+                        <TextBlock DockPanel.Dock="Top" Text="Everything is categorized. 🎉" Margin="0,8"
+                                   IsVisible="{Binding !HasReview}" />
+                        <ScrollViewer>
+                            <ItemsControl ItemsSource="{Binding Review}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ReviewMerchantViewModel">
+                                        <Grid ColumnDefinitions="*,320,Auto" Margin="0,6">
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="muted" Text="{Binding Detail}" />
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Choice}"
+                                                      PlaceholderText="Choose a category" HorizontalAlignment="Stretch"
+                                                      MaxDropDownHeight="400" VerticalAlignment="Center" />
+                                            <Button Grid.Column="2" Classes="accent" Content="Apply" Command="{Binding ApplyCommand}"
+                                                    Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </TabItem>
+
+            <!-- ============ Rules & categories ============ -->
+            <TabItem Header="{Binding RulesHeader}">
+                <Grid ColumnDefinitions="2*,16,*">
+                    <Border Classes="panel">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,8"
+                                       Text="Your merchant rules. They override the built-in categories. Remove one to go back to automatic." />
+                            <TextBlock DockPanel.Dock="Top" Margin="0,8" Text="No rules yet. Categorize a transaction or a merchant to create one."
+                                       IsVisible="{Binding !HasRules}" />
+                            <ScrollViewer>
+                                <ItemsControl ItemsSource="{Binding Rules}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RuleViewModel">
+                                            <Grid ColumnDefinitions="*,*,Auto" Margin="0,4">
+                                                <TextBlock Text="{Binding MerchantKey}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Text="{Binding CategoryText}" VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" Margin="8,0" />
+                                                <Button Grid.Column="2" Content="Remove" Command="{Binding RemoveCommand}" Padding="8,3" FontSize="12" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Classes="panel" VerticalAlignment="Top">
+                        <StackPanel Spacing="8">
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Text="Add a category" />
+                            <ComboBox ItemsSource="{Binding Groups}" SelectedItem="{Binding NewCategoryGroup}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="cat:CategoryGroup">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBox Text="{Binding NewCategoryName}" PlaceholderText="Category name" />
+                            <Button Classes="accent" Content="Add category" Command="{Binding AddCategoryCommand}" />
+                            <TextBlock Classes="muted" Text="{Binding NewCategoryMessage}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

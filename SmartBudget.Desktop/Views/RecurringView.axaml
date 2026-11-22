@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+             x:Class="SmartBudget.Desktop.Views.RecurringView"
+             x:DataType="vm:RecurringViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.header">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.tile">
+            <Setter Property="Background" Value="#F5F7FA" />
+            <Setter Property="BorderBrush" Value="#DDE3EA" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="MinWidth" Value="180" />
+        </Style>
+        <Style Selector="TextBlock.tileLabel">
+            <Setter Property="Foreground" Value="#606A75" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.tileValue">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.ended">
+            <Setter Property="Foreground" Value="#909090" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="24">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+            <TextBlock Classes="pageTitle" Text="{Binding Title}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="Account" VerticalAlignment="Center" />
+                <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}" MinWidth="240" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock DockPanel.Dock="Top" Text="{Binding HorizonText}" Foreground="#505050"
+                   TextWrapping="Wrap" Margin="0,0,0,12" />
+
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,16">
+            <Border Classes="tile">
+                <StackPanel>
+                    <TextBlock Classes="tileLabel" Text="Recurring income / month" />
+                    <TextBlock Classes="tileValue" Foreground="{StaticResource PositiveBrush}"
+                               Text="{Binding MonthlyIncome, StringFormat='{}{0:C}'}" />
+                </StackPanel>
+            </Border>
+            <Border Classes="tile">
+                <StackPanel>
+                    <TextBlock Classes="tileLabel" Text="Recurring bills / month" />
+                    <TextBlock Classes="tileValue" Foreground="{StaticResource NegativeBrush}"
+                               Text="{Binding MonthlyBills, StringFormat='{}{0:C}'}" />
+                </StackPanel>
+            </Border>
+            <Border Classes="tile">
+                <StackPanel>
+                    <TextBlock Classes="tileLabel" Text="Net / month" />
+                    <TextBlock Classes="tileValue money" Classes.positive="{Binding IsNetPositive}"
+                               Classes.negative="{Binding IsNetNegative}"
+                               Text="{Binding MonthlyNet, StringFormat='{}{0:C}'}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Why-was-this-detected panel for the selected row -->
+        <Border DockPanel.Dock="Bottom" Background="#F7F7F7" BorderBrush="#E0E0E0" BorderThickness="1"
+                CornerRadius="6" Padding="14,10" Margin="0,12,0,0" MaxHeight="260"
+                IsVisible="{Binding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ScrollViewer>
+                <SelectableTextBlock Text="{Binding SelectedItem.Explanation, FallbackValue=''}"
+                                     FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12"
+                                     TextWrapping="Wrap" />
+            </ScrollViewer>
+        </Border>
+
+        <Border BorderBrush="#D2D2D2" BorderThickness="1" CornerRadius="6">
+            <Grid RowDefinitions="Auto,*">
+                <Grid ColumnDefinitions="40,2*,70,1.6*,110,110,60,80,70" Margin="12,8">
+                    <TextBlock Classes="header" Grid.Column="1" Text="Name" />
+                    <TextBlock Classes="header" Grid.Column="2" Text="Type" />
+                    <TextBlock Classes="header" Grid.Column="3" Text="Schedule" />
+                    <TextBlock Classes="header" Grid.Column="4" Text="Typical" HorizontalAlignment="Right" />
+                    <TextBlock Classes="header" Grid.Column="5" Text="Next" Margin="16,0,0,0" />
+                    <TextBlock Classes="header" Grid.Column="6" Text="Seen" HorizontalAlignment="Right" />
+                    <TextBlock Classes="header" Grid.Column="7" Text="Confidence" HorizontalAlignment="Right" />
+                    <TextBlock Classes="header" Grid.Column="8" Text="Status" Margin="12,0,0,0" />
+                </Grid>
+                <ListBox Grid.Row="1" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RecurringItemViewModel">
+                            <Grid ColumnDefinitions="40,2*,70,1.6*,110,110,60,80,70">
+                                <CheckBox IsChecked="{Binding IsIncluded}" IsEnabled="{Binding IsActive}"
+                                          ToolTip.Tip="Include in the balance forecast" MinWidth="0" Padding="0"
+                                          VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                           Classes.ended="{Binding !IsActive}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding KindText}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Text="{Binding ScheduleText}" TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="4" Classes="money" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                           Classes.positive="{Binding IsPositive}" Classes.negative="{Binding IsNegative}"
+                                           Text="{Binding Amount, StringFormat='{}{0:C}'}" />
+                                <TextBlock Grid.Column="5" Text="{Binding NextDateText}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="6" Text="{Binding Count}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="7" Text="{Binding ConfidenceText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="8" Text="{Binding StatusText}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                           Classes.ended="{Binding !IsActive}" ToolTip.Tip="{Binding StatusTip}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Grid.Row="1" Text="No recurring transactions detected for this account yet." Margin="16"
+                           Foreground="#808080" IsVisible="{Binding !HasItems}" />
+            </Grid>
+        </Border>
+    </DockPanel>
+</UserControl>

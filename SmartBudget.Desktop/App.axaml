@@ -1,0 +1,74 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+             xmlns:views="using:SmartBudget.Desktop.Views"
+             x:Class="SmartBudget.Desktop.App"
+             RequestedThemeVariant="Light">
+
+    <!-- Page view-models are rendered by these views when placed in a ContentControl. -->
+    <Application.DataTemplates>
+        <DataTemplate DataType="vm:DashboardViewModel"><views:DashboardView /></DataTemplate>
+        <DataTemplate DataType="vm:TransactionsViewModel"><views:TransactionsView /></DataTemplate>
+        <DataTemplate DataType="vm:ImportViewModel"><views:ImportView /></DataTemplate>
+        <DataTemplate DataType="vm:RecurringViewModel"><views:RecurringView /></DataTemplate>
+        <DataTemplate DataType="vm:CategoriesViewModel"><views:CategoriesView /></DataTemplate>
+        <DataTemplate DataType="vm:BudgetsViewModel"><views:BudgetsView /></DataTemplate>
+    </Application.DataTemplates>
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <!-- Palette carried over from the WinForms controls -->
+            <Color x:Key="AccentColor">#0078D4</Color>
+            <SolidColorBrush x:Key="PositiveBrush" Color="#1E8C32" />
+            <SolidColorBrush x:Key="NegativeBrush" Color="#C82828" />
+            <SolidColorBrush x:Key="ManualTextBrush" Color="#785A00" />
+            <SolidColorBrush x:Key="ErrorBrush" Color="#C82828" />
+            <SolidColorBrush x:Key="MutedTextBrush" Color="#505050" />
+
+            <!-- A button with no chrome: just a content presenter that honours Background/Border. -->
+            <ControlTheme x:Key="PlainButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Background="{TemplateBinding Background}"
+                                          BorderBrush="{TemplateBinding BorderBrush}"
+                                          BorderThickness="{TemplateBinding BorderThickness}"
+                                          CornerRadius="{TemplateBinding CornerRadius}"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Padding="{TemplateBinding Padding}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </ControlTemplate>
+                </Setter>
+            </ControlTheme>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+
+        <!-- Signed money: red for charges, green for deposits -->
+        <Style Selector="TextBlock.money.negative">
+            <Setter Property="Foreground" Value="{StaticResource NegativeBrush}" />
+        </Style>
+        <Style Selector="TextBlock.money.positive">
+            <Setter Property="Foreground" Value="{StaticResource PositiveBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.pageTitle">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Application.Styles>
+</Application>

@@ -1,0 +1,27 @@
+﻿using SmartBudget.Domain.Accounts;
+
+namespace SmartBudget.Infrastructure;
+
+public sealed record AccountListItem(long Id, string Name, long OpeningBalanceCents);
+
+public interface IAccountRepository
+{
+    Task<int> BulkInsertAsync(IReadOnlyList<Account> accounts, CancellationToken ct);
+
+    Task<IReadOnlyList<Account>> GetAllAsync(CancellationToken ct);
+
+    Task<Account?> GetByIdAsync(long accountId, CancellationToken ct);
+
+    Task<Account?> GetByExternalKeyAsync(string externalKey, CancellationToken ct);
+
+    Task<bool> UpsertAsync(long accountId, string accountName, CancellationToken ct);
+
+    Task<Account> CreateForImportAsync(string accountName, string externalKey, CancellationToken ct);
+
+    Task<int> CountTransactionsAsync(long accountId, CancellationToken ct);
+
+    /// <summary>Permanently deletes the account and every record that belongs to it.</summary>
+    /// <returns>False if there was no such account.</returns>
+    Task<bool> DeleteAsync(long accountId, CancellationToken ct);
+}
+

@@ -1,0 +1,31 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+        x:Class="SmartBudget.Desktop.Views.CategorizeWindow"
+        x:DataType="vm:CategorizeViewModel"
+        Title="Categorize Transaction"
+        Icon="/Assets/SmartBudget.ico"
+        Width="500" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+
+    <StackPanel Margin="24,16" Spacing="12">
+        <TextBlock Text="Categorize Transaction" FontSize="19" FontWeight="Bold" />
+        <StackPanel Spacing="2">
+            <TextBlock Text="{Binding Description}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Details}" Foreground="{StaticResource MutedTextBrush}" />
+        </StackPanel>
+
+        <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}"
+                  HorizontalAlignment="Stretch" MaxDropDownHeight="400" />
+
+        <CheckBox IsChecked="{Binding ApplyToMerchant}" IsEnabled="{Binding CanApplyToMerchant}">
+            <TextBlock TextWrapping="Wrap"
+                       Text="Use this category for every transaction from this merchant (past and future)" />
+        </CheckBox>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
+            <Button Classes="accent" Content="Save" Command="{Binding SaveCommand}" IsDefault="True" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

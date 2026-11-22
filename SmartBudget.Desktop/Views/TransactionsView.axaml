@@ -1,0 +1,237 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+             x:Class="SmartBudget.Desktop.Views.TransactionsView"
+             x:DataType="vm:TransactionsViewModel">
+
+    <UserControl.Styles>
+        <!-- Calendar day cell (colours from the WinForms CalendarCell painter) -->
+        <Style Selector="Button.dayCell">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#D2D2D2" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="1" />
+            <Setter Property="Foreground" Value="#1E1E1E" />
+        </Style>
+        <Style Selector="Button.dayCell.outside">
+            <Setter Property="Background" Value="#F5F5F5" />
+            <Setter Property="Foreground" Value="#AAAAAA" />
+        </Style>
+        <Style Selector="Button.dayCell:pointerover">
+            <Setter Property="BorderBrush" Value="#A0B4D2" />
+        </Style>
+        <Style Selector="Button.dayCell.today">
+            <Setter Property="Background" Value="#E8F5FF" />
+            <Setter Property="BorderBrush" Value="#3278C8" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Button.dayCell.selected">
+            <Setter Property="BorderBrush" Value="#0096FF" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+
+        <!-- Transaction line inside a cell -->
+        <Style Selector="Button.line:pointerover">
+            <Setter Property="Background" Value="#EBF0FA" />
+        </Style>
+        <Style Selector="Button.line.selected">
+            <Setter Property="Background" Value="#D2E6FF" />
+        </Style>
+        <Style Selector="TextBlock.projected">
+            <Setter Property="FontStyle" Value="Italic" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="Button.dayCell.forecast">
+            <Setter Property="Background" Value="#FAFAFC" />
+        </Style>
+        <Style Selector="Button.dayCell.forecast TextBlock.dayBalance">
+            <Setter Property="FontStyle" Value="Italic" />
+        </Style>
+        <Style Selector="Border.uncategorized">
+            <Setter Property="Background" Value="#FFF4D6" />
+        </Style>
+        <Style Selector="TextBlock.manual">
+            <Setter Property="Foreground" Value="{StaticResource ManualTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.dayBalance">
+            <Setter Property="Foreground" Value="#646464" />
+        </Style>
+        <Style Selector="TextBlock.dayBalance.positive">
+            <Setter Property="Foreground" Value="{StaticResource PositiveBrush}" />
+        </Style>
+        <Style Selector="TextBlock.dayBalance.negative">
+            <Setter Property="Foreground" Value="{StaticResource NegativeBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="*,Auto">
+
+        <!-- Month calendar -->
+        <DockPanel Margin="20,16,16,16">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,*" Margin="0,0,0,10">
+                <TextBlock Classes="pageTitle" Text="{Binding AccountName}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Content="‹" Command="{Binding PreviousMonthCommand}" Width="36"
+                            HorizontalContentAlignment="Center" ToolTip.Tip="Previous month" />
+                    <TextBlock Text="{Binding MonthTitle}" FontSize="16" FontWeight="Bold" Width="180"
+                               TextAlignment="Center" VerticalAlignment="Center" />
+                    <Button Content="›" Command="{Binding NextMonthCommand}" Width="36"
+                            HorizontalContentAlignment="Center" ToolTip.Tip="Next month" />
+                </StackPanel>
+                <Button Grid.Column="2" Content="Today" Command="{Binding GoToTodayCommand}"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <Border DockPanel.Dock="Top" Background="#FFF8E1" BorderBrush="#F0D890" BorderThickness="1"
+                    CornerRadius="4" Padding="10,6" Margin="0,0,0,8" IsVisible="{Binding ForecastNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding ForecastNote}" Foreground="#6B5300" TextWrapping="Wrap" />
+            </Border>
+
+            <Button DockPanel.Dock="Bottom" Content="Delete account…" Command="{Binding DeleteAccountCommand}"
+                    HorizontalAlignment="Right" Margin="0,8,0,0" Foreground="{StaticResource ErrorBrush}"
+                    ToolTip.Tip="Permanently delete this account and all of its records" />
+
+            <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding WeekdayNames}" Margin="0,0,0,4">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="7" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" FontWeight="SemiBold" Foreground="#505050"
+                                   HorizontalAlignment="Center" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Background="#E6E6E6">
+                <ItemsControl ItemsSource="{Binding Days}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="7" Rows="{Binding RowCount}" x:DataType="vm:TransactionsViewModel" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CalendarDayViewModel">
+                            <Button Theme="{StaticResource PlainButton}" Classes="dayCell"
+                                    Classes.outside="{Binding IsOutsideMonth}"
+                                    Classes.today="{Binding IsToday}"
+                                    Classes.selected="{Binding IsSelected}"
+                                    Classes.forecast="{Binding IsForecast}"
+                                    Command="{Binding SelectCommand}" Padding="4,2,4,2">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="{Binding DayNumber}" FontSize="12" />
+                                    <TextBlock DockPanel.Dock="Bottom" Classes="dayBalance"
+                                               Classes.positive="{Binding IsBalancePositive}"
+                                               Classes.negative="{Binding IsBalanceNegative}"
+                                               IsVisible="{Binding HasBalance}"
+                                               Text="{Binding BalanceText}"
+                                               FontSize="12" HorizontalAlignment="Right" />
+                                    <ItemsControl ItemsSource="{Binding Lines}" ClipToBounds="True" Margin="0,2">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:TransactionLineViewModel">
+                                                <Button Theme="{StaticResource PlainButton}" Classes="line"
+                                                        Classes.selected="{Binding IsSelected}"
+                                                        Command="{Binding SelectCommand}"
+                                                        ToolTip.Tip="{Binding Description}" Padding="2,0">
+                                                    <Grid ColumnDefinitions="*,Auto" Height="18">
+                                                        <TextBlock Text="{Binding Description}" FontSize="12"
+                                                                   Classes.manual="{Binding IsManual}"
+                                                                   Classes.projected="{Binding IsProjected}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                        <TextBlock Grid.Column="1" Classes="money" FontSize="12"
+                                                                   Classes.projected="{Binding IsProjected}"
+                                                                   Classes.positive="{Binding IsPositive}"
+                                                                   Classes.negative="{Binding IsNegative}"
+                                                                   Text="{Binding Amount, StringFormat='{}{0:C}'}"
+                                                                   VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </DockPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+        </DockPanel>
+
+        <!-- Day detail panel -->
+        <Border Grid.Column="1" Width="380" IsVisible="{Binding IsDayPanelOpen}"
+                BorderBrush="#D2D2D2" BorderThickness="1,0,0,0" Background="White">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="14,12,8,8">
+                    <TextBlock Text="{Binding DayHeader}" FontSize="15" FontWeight="Bold"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="1" Content="✕" Command="{Binding CloseDayPanelCommand}"
+                            Background="Transparent" ToolTip.Tip="Close" />
+                </Grid>
+
+                <Border DockPanel.Dock="Bottom" Background="#F3F3F3" Padding="14,10">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="2"
+                              DataContext="{Binding SelectedDay}" x:DataType="vm:CalendarDayViewModel">
+                            <TextBlock Text="Deposits" />
+                            <TextBlock Grid.Column="1" Text="{Binding Deposits, StringFormat='{}{0:C}'}" />
+                            <TextBlock Grid.Row="1" Text="Charges" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Charges, StringFormat='{}{0:C}'}" />
+                            <TextBlock Grid.Row="2" Text="Balance" FontWeight="Bold" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" FontWeight="Bold" Classes="money"
+                                       Classes.positive="{Binding IsBalancePositive}"
+                                       Classes.negative="{Binding IsBalanceNegative}"
+                                       Text="{Binding BalanceText}" />
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="accent" Content="+ Add" Command="{Binding AddTransactionCommand}" />
+                            <Button Content="Category…" Command="{Binding CategorizeTransactionCommand}" />
+                            <Button Content="Edit" Command="{Binding EditTransactionCommand}" />
+                            <Button Content="Delete" Command="{Binding DeleteTransactionCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Grid>
+                    <ListBox ItemsSource="{Binding DayTransactions}"
+                             SelectedItem="{Binding SelectedDayTransaction}"
+                             DoubleTapped="OnDayTransactionDoubleTapped">
+                        <ListBox.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Categorize…" Command="{Binding CategorizeTransactionCommand}" />
+                                <MenuItem Header="Edit" Command="{Binding EditTransactionCommand}" />
+                                <MenuItem Header="Delete" Command="{Binding DeleteTransactionCommand}" />
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TransactionLineViewModel">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Description}" Classes.manual="{Binding IsManual}"
+                                                   Classes.projected="{Binding IsProjected}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Memo}" IsVisible="{Binding HasMemo}"
+                                                   FontSize="12" Foreground="#808080" TextTrimming="CharacterEllipsis" />
+                                        <Border IsVisible="{Binding ShowCategory}" HorizontalAlignment="Left" Margin="0,3,0,0"
+                                                CornerRadius="4" Padding="6,1" Background="#EEF1F5"
+                                                Classes.uncategorized="{Binding IsUncategorized}" ToolTip.Tip="{Binding CategoryTip}">
+                                            <TextBlock Text="{Binding CategoryText}" FontSize="11" Foreground="#3B4350" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Classes="money" Margin="12,0,0,0"
+                                               Classes.projected="{Binding IsProjected}"
+                                               Classes.positive="{Binding IsPositive}"
+                                               Classes.negative="{Binding IsNegative}"
+                                               Text="{Binding Amount, StringFormat='{}{0:C}'}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Text="No transactions on this day." Foreground="#808080" Margin="16"
+                               IsVisible="{Binding !DayTransactions.Count}" />
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+        x:Class="SmartBudget.Desktop.Views.SetupWindow"
+        x:DataType="vm:SetupViewModel"
+        Title="SmartBudget Setup"
+        Icon="/Assets/SmartBudget.ico"
+        Width="620" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterScreen">
+
+    <StackPanel Margin="24,16" Spacing="12">
+        <TextBlock Text="Welcome to SmartBudget" FontSize="19" FontWeight="Bold" />
+        <TextBlock Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap"
+                   Text="Choose a folder where SmartBudget will store your database. This folder will contain your transaction data and account information." />
+
+        <TextBlock Text="Database Location" FontWeight="Bold" Margin="0,8,0,0" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Text="{Binding DataDirectory}" />
+            <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseCommand}" />
+        </Grid>
+
+        <TextBlock Classes="error" Text="{Binding Error}" MinHeight="20" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="accent" Content="Save &amp; Continue" Command="{Binding SaveCommand}" IsDefault="True" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

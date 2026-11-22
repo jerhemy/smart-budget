@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+             xmlns:c="using:SmartBudget.Desktop.Controls"
+             x:Class="SmartBudget.Desktop.Views.BudgetsView"
+             x:DataType="vm:BudgetsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="#6B7280" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="TextBlock.groupHeader">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#3B4350" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,10,0,2" />
+        </Style>
+        <Style Selector="Border.panel">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#E3E6EA" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="18,14" />
+        </Style>
+        <!-- Status text: ink colours (never the series colour), the glyph + words carry the meaning -->
+        <Style Selector="TextBlock.status">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#52514e" />
+        </Style>
+        <Style Selector="TextBlock.status.warning">
+            <Setter Property="Foreground" Value="#8A5A00" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.status.over">
+            <Setter Property="Foreground" Value="#B42318" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="24,20,24,24">
+        <!-- Header -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Classes="pageTitle" Text="{Binding Title}" />
+                <TextBlock Classes="muted" Text="One amount per category, every month. Refunds count against their category." />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Content="‹" Command="{Binding PreviousMonthCommand}" Width="36" HorizontalContentAlignment="Center"
+                        IsEnabled="{Binding IsViewing}" />
+                <TextBlock Text="{Binding MonthTitle}" FontSize="16" FontWeight="Bold" Width="170"
+                           TextAlignment="Center" VerticalAlignment="Center" />
+                <Button Content="›" Command="{Binding NextMonthCommand}" Width="36" HorizontalContentAlignment="Center"
+                        IsEnabled="{Binding IsViewing}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Summary -->
+        <Border DockPanel.Dock="Top" Classes="panel" Margin="0,0,0,16">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock FontSize="15" FontWeight="SemiBold">
+                    <Run Text="{Binding TotalSpent, StringFormat='{}{0:C0}'}" />
+                    <Run Text="spent of" FontWeight="Normal" />
+                    <Run Text="{Binding TotalBudget, StringFormat='{}{0:C0}'}" />
+                    <Run Text="budgeted" FontWeight="Normal" />
+                </TextBlock>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsViewing}">
+                    <Button Content="Suggest from last 3 months" Command="{Binding SuggestCommand}" />
+                    <Button Classes="accent" Content="Edit budgets" Command="{Binding EditCommand}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsEditing}">
+                    <Button Content="Fill empty from last 3 months" Command="{Binding SuggestCommand}" />
+                    <Button Classes="accent" Content="Save" Command="{Binding SaveCommand}" />
+                    <Button Content="Cancel" Command="{Binding CancelCommand}" />
+                </StackPanel>
+                <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="0,10,0,4">
+                    <c:BudgetMeter Fraction="{Binding TotalFraction}" Pace="{Binding TotalPace}" Tone="{Binding TotalTone}" />
+                    <TextBlock Grid.Column="1" Classes="status" Classes.over="{Binding IsTotalOver}" Margin="12,0,0,0"
+                               Text="{Binding RemainingText}" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="muted" Text="{Binding PaceNote}" />
+                <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Spacing="2" Margin="0,2,0,0">
+                    <TextBlock Classes="muted" Text="{Binding IncomeNote}" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted" Text="{Binding UnbudgetedNote}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Both modes share the remaining space (a DockPanel would give it only to the last, possibly hidden, child) -->
+        <Grid>
+        <!-- ============ View mode ============ -->
+        <Grid ColumnDefinitions="2*,16,*" IsVisible="{Binding IsViewing}">
+            <Border Classes="panel">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" FontSize="15" FontWeight="SemiBold" Text="Budgeted categories" />
+                    <StackPanel DockPanel.Dock="Top" IsVisible="{Binding !HasBudgets}" Margin="0,12" Spacing="8">
+                        <TextBlock TextWrapping="Wrap"
+                                   Text="No budgets yet. The quickest start is to suggest budgets from what you actually spent in the last 3 months, then adjust." />
+                        <Button Classes="accent" Content="Suggest budgets" Command="{Binding SuggestCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                    <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BudgetRowViewModel">
+                                    <StackPanel>
+                                        <TextBlock Classes="groupHeader" Text="{Binding GroupName}" IsVisible="{Binding IsGroupStart}" />
+                                        <Grid ColumnDefinitions="160,*,170" Margin="8,4">
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
+                                                <c:BudgetMeter Fraction="{Binding Fraction}" Pace="{Binding Pace}" Tone="{Binding Tone}" />
+                                                <TextBlock Classes="muted" Text="{Binding AverageText}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding AmountText}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                                <TextBlock Classes="status" Classes.warning="{Binding IsWarning}" Classes.over="{Binding IsOver}"
+                                                           Text="{Binding StatusText}" HorizontalAlignment="Right" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="2" Classes="panel">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBlock FontSize="15" FontWeight="SemiBold" Text="Spending without a budget" />
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Categories you spent in this month or recently. Add a budget at your average with one click." />
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="muted" Text="Every category you spend in has a budget."
+                               IsVisible="{Binding !HasUnbudgeted}" Margin="0,8" />
+                    <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding Unbudgeted}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:UnbudgetedRowViewModel">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,5">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="muted">
+                                                <Run Text="{Binding SpentText}" />
+                                                <Run Text="  •  " />
+                                                <Run Text="{Binding AverageText}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="{Binding AddText}" Command="{Binding AddCommand}"
+                                                VerticalAlignment="Center" Padding="8,3" FontSize="12" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============ Edit mode ============ -->
+        <Border Classes="panel" IsVisible="{Binding IsEditing}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding EditMessage}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding EditRows}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BudgetEditRowViewModel">
+                                <StackPanel>
+                                    <TextBlock Classes="groupHeader" Text="{Binding GroupName}" IsVisible="{Binding IsGroupStart}" />
+                                    <Grid ColumnDefinitions="220,140,*" Margin="8,2">
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                        <TextBox Grid.Column="1" Text="{Binding AmountText}" PlaceholderText="No budget"
+                                                 HorizontalContentAlignment="Right" />
+                                        <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Hint}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,285 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SmartBudget.Application.Categories;
+using SmartBudget.Application.Models;
+using SmartBudget.Application.Services;
+using SmartBudget.Desktop.Services;
+using SmartBudget.Domain.Abstractions.Infrastructure;
+using SmartBudget.Infrastructure;
+
+namespace SmartBudget.Desktop.ViewModels;
+
+/// <summary>Account calendar + day-detail panel (replaces TransactionsPage).</summary>
+public sealed partial class TransactionsViewModel(
+    CalendarDataService calendarData,
+    ITransactionRepository transactions,
+    IAccountRepository accounts,
+    IDialogService dialogs,
+    CategoryService categoryService,
+    RecurringService recurring,
+    IAppStateStore appState,
+    INavigator navigator) : PageViewModel
+{
+    private long? _accountId;
+    private IReadOnlyList<CalendarDayData> _monthData = [];
+    private DateOnly? _dataHorizon;
+    private CategoryResolver? _categories;
+
+    public override string Title => "Transactions";
+
+    /// <summary>Sun..Sat (or the culture's names), matching <see cref="DayOfWeek"/> order used by the grid.</summary>
+    public IReadOnlyList<string> WeekdayNames { get; } = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames;
+
+    public ObservableCollection<CalendarDayViewModel> Days { get; } = [];
+    public ObservableCollection<TransactionLineViewModel> DayTransactions { get; } = [];
+
+    [ObservableProperty] private string _accountName = string.Empty;
+    [ObservableProperty] private int _rowCount = 5;
+
+    /// <summary>Shown above the grid when the month contains projected (forecast) days.</summary>
+    [ObservableProperty] private string? _forecastNote;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MonthTitle))]
+    private DateOnly _displayedMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+    public string MonthTitle => DisplayedMonth.ToString("MMMM yyyy");
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDayPanelOpen), nameof(DayHeader))]
+    [NotifyCanExecuteChangedFor(nameof(AddTransactionCommand))]
+    private CalendarDayViewModel? _selectedDay;
+
+    public bool IsDayPanelOpen => SelectedDay is not null;
+    public string DayHeader => SelectedDay?.Date.ToString("dddd, MMMM d, yyyy") ?? string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(EditTransactionCommand), nameof(DeleteTransactionCommand), nameof(CategorizeTransactionCommand))]
+    private TransactionLineViewModel? _selectedDayTransaction;
+
+    partial void OnSelectedDayTransactionChanged(TransactionLineViewModel? oldValue, TransactionLineViewModel? newValue)
+    {
+        if (oldValue is not null) oldValue.IsSelected = false;
+        if (newValue is not null) newValue.IsSelected = true;
+    }
+
+    public override async Task OnNavigatedToAsync(NavigationContext context)
+    {
+        _accountId = context.AccountId;
+        if (_accountId is null) return;
+
+        var account = await accounts.GetByIdAsync(_accountId.Value, CancellationToken.None);
+        AccountName = account?.Name ?? "Transactions";
+
+        SelectedDay = null;
+        if (context.Payload is FocusDate focus)
+            await JumpToDayAsync(focus.Date, focus.TransactionId);
+        else
+            await LoadMonthAsync(new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1));
+    }
+
+    [RelayCommand]
+    private Task PreviousMonthAsync() => ChangeMonthAsync(DisplayedMonth.AddMonths(-1));
+
+    [RelayCommand]
+    private Task NextMonthAsync() => ChangeMonthAsync(DisplayedMonth.AddMonths(1));
+
+    [RelayCommand]
+    private Task GoToTodayAsync() => ChangeMonthAsync(new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1));
+
+    private async Task ChangeMonthAsync(DateOnly month)
+    {
+        SelectedDay = null;
+        await LoadMonthAsync(month);
+    }
+
+    private async Task LoadMonthAsync(DateOnly month)
+    {
+        if (_accountId is null) return;
+
+        try
+        {
+            _dataHorizon = await transactions.GetLastPostedDateAsync(_accountId.Value, CancellationToken.None);
+            var snapshot = await recurring.GetSnapshotAsync(_accountId.Value, CancellationToken.None);
+            _categories = await categoryService.GetResolverAsync([snapshot], CancellationToken.None);
+            _monthData = await calendarData.GetMonthAsync(_accountId.Value, month.Year, month.Month, CancellationToken.None);
+            DisplayedMonth = month;
+            BuildGrid();
+        }
+        catch (Exception ex)
+        {
+            await dialogs.ShowErrorAsync("Error loading transactions", ex.Message);
+        }
+    }
+
+    private void BuildGrid()
+    {
+        var first = DisplayedMonth;
+        var daysInMonth = DateTime.DaysInMonth(first.Year, first.Month);
+        var startOffset = (int)first.DayOfWeek;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var lookup = _monthData.ToDictionary(d => d.Date);
+
+        RowCount = (int)Math.Ceiling((startOffset + daysInMonth) / 7.0);
+
+        Days.Clear();
+        for (var i = 0; i < RowCount * 7; i++)
+        {
+            var date = first.AddDays(i - startOffset);
+            var inMonth = date.Month == first.Month && date.Year == first.Year;
+
+            Days.Add(inMonth && lookup.TryGetValue(date, out var data)
+                ? new CalendarDayViewModel(date, true, date == today, IsForecastDate(date), data.EndingBalanceCents,
+                    data.DepositsCents, data.ChargesCents, data.Transactions, Categorize, SelectDay)
+                : new CalendarDayViewModel(date, inMonth, date == today, false, null, 0, 0, [], Categorize, SelectDay));
+        }
+
+        ForecastNote = _dataHorizon is { } h && Days.Any(d => d.IsInMonth && d.IsForecast)
+            ? $"Statements end {h:MMM d, yyyy}. Later balances (≈) and italic items are projected from recurring transactions."
+            : null;
+    }
+
+    private bool IsForecastDate(DateOnly date) => _dataHorizon is { } h && date > h;
+
+    private ResolvedCategory Categorize(Domain.Transactions.TransactionRow row) =>
+        row.Source == RecurringService.ProjectedSource || _categories is null
+            ? ResolvedCategory.None
+            : _categories.Resolve(row.Id, row.Description ?? "", row.AmountCents, row.CategoryId);
+
+    private void SelectDay(CalendarDayViewModel day, TransactionLineViewModel? line)
+    {
+        // Clicking a day in the neighbouring month jumps to that month (the WinForms calendar ignored these).
+        if (!day.IsInMonth)
+        {
+            _ = JumpToDayAsync(day.Date, transactionId: null);
+            return;
+        }
+
+        if (SelectedDay is not null) SelectedDay.IsSelected = false;
+        day.IsSelected = true;
+        SelectedDay = day;
+
+        SelectedDayTransaction = null;
+        DayTransactions.Clear();
+        foreach (var t in day.Lines)
+            DayTransactions.Add(t);
+
+        SelectedDayTransaction = line;
+    }
+
+    private async Task JumpToDayAsync(DateOnly date, long? transactionId)
+    {
+        var month = new DateOnly(date.Year, date.Month, 1);
+        if (month != DisplayedMonth)
+            await LoadMonthAsync(month);
+        else
+            await LoadMonthAsync(DisplayedMonth); // refresh after an edit
+
+        var day = Days.FirstOrDefault(d => d.Date == date && d.IsInMonth);
+        if (day is null) return;
+        SelectDay(day, day.Lines.FirstOrDefault(l => l.Id == transactionId));
+    }
+
+    [RelayCommand]
+    private void CloseDayPanel()
+    {
+        if (SelectedDay is not null) SelectedDay.IsSelected = false;
+        SelectedDayTransaction = null;
+        SelectedDay = null;
+    }
+
+    private bool CanAddTransaction() => SelectedDay is not null;
+
+    [RelayCommand(CanExecute = nameof(CanAddTransaction))]
+    private async Task AddTransactionAsync()
+    {
+        if (_accountId is null || SelectedDay is null) return;
+
+        var date = SelectedDay.Date;
+        var editor = new TransactionEditorViewModel(transactions, _accountId.Value, date,
+            await categoryService.GetCategoriesAsync(CancellationToken.None));
+        if (!await dialogs.ShowTransactionEditorAsync(editor)) return;
+
+        await JumpToDayAsync(date, transactionId: null);
+    }
+
+    private bool CanModifySelected() => SelectedDayTransaction is { IsManual: true };
+
+    [RelayCommand(CanExecute = nameof(CanModifySelected))]
+    private async Task EditTransactionAsync()
+    {
+        if (_accountId is null || SelectedDayTransaction is not { IsManual: true } line) return;
+
+        var tx = await transactions.GetByIdAsync(line.Id, CancellationToken.None);
+        if (tx is null) return;
+
+        var editor = new TransactionEditorViewModel(
+            transactions, _accountId.Value, tx.Date, await categoryService.GetCategoriesAsync(CancellationToken.None),
+            tx.Id, tx.Description, tx.Memo, tx.AmountCents / 100m, tx.CategoryId);
+        if (!await dialogs.ShowTransactionEditorAsync(editor)) return;
+
+        // The date may have changed, so follow the transaction to its (possibly new) day.
+        var updated = await transactions.GetByIdAsync(tx.Id, CancellationToken.None);
+        await JumpToDayAsync(updated?.Date ?? tx.Date, tx.Id);
+    }
+
+    private bool CanCategorizeSelected() => SelectedDayTransaction is { IsProjected: false };
+
+    /// <summary>Pick a category for the selected transaction (any source), optionally for the whole merchant.</summary>
+    [RelayCommand(CanExecute = nameof(CanCategorizeSelected))]
+    private async Task CategorizeTransactionAsync()
+    {
+        if (SelectedDayTransaction is not { IsProjected: false } line) return;
+
+        var vm = new CategorizeViewModel(line.Description, line.Amount, line.Date,
+            await categoryService.GetCategoriesAsync(CancellationToken.None), line.Category.Category?.Id);
+        if (!await dialogs.ShowCategorizeAsync(vm)) return;
+
+        await categoryService.CategorizeAsync(line.Id, line.Description, vm.Selected.Id, vm.ApplyToMerchant, CancellationToken.None);
+        await JumpToDayAsync(line.Date, line.Id);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanModifySelected))]
+    private async Task DeleteTransactionAsync()
+    {
+        if (SelectedDayTransaction is not { IsManual: true } line) return;
+
+        if (!await dialogs.ConfirmAsync("Delete Transaction", $"Are you sure you want to delete \"{line.Description}\"?"))
+            return;
+
+        await transactions.DeleteByIdAsync(line.Id, CancellationToken.None);
+        await JumpToDayAsync(line.Date, transactionId: null);
+    }
+
+    [RelayCommand]
+    private async Task DeleteAccountAsync()
+    {
+        // Captured up front: this page is a singleton, so _accountId follows the side navigation.
+        if (_accountId is not { } id) return;
+
+        try
+        {
+            if (await accounts.GetByIdAsync(id, CancellationToken.None) is not { } account) return;
+            var count = await accounts.CountTransactionsAsync(id, CancellationToken.None);
+
+            var message =
+                $"Permanently delete \"{account.Name}\"?\n\n" +
+                $"This removes the account, its {count:N0} transaction{(count == 1 ? "" : "s")} and all of its other records. " +
+                "Categories, merchant rules and budgets are shared between accounts, so they are kept.\n\n" +
+                "Transfers between this account and your others will start counting as income or spending " +
+                "unless they have a transfer category.\n\n" +
+                "This can't be undone.";
+            if (!await dialogs.ConfirmDestructiveAsync("Delete Account", message, "Delete account")) return;
+
+            await accounts.DeleteAsync(id, CancellationToken.None);
+            appState.NotifyAccountsChanged();
+            await navigator.NavigateToAsync(PageKey.Dashboard, new NavigationContext());
+        }
+        catch (Exception ex)
+        {
+            await dialogs.ShowErrorAsync("Error deleting account", ex.Message);
+        }
+    }
+}

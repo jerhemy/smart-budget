@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+             x:Class="SmartBudget.Desktop.Views.ImportView"
+             x:DataType="vm:ImportViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border#DropZone">
+            <Setter Property="BorderBrush" Value="#D7E1EE" />
+        </Style>
+        <Style Selector="Border#DropZone.dragOver">
+            <Setter Property="BorderBrush" Value="#3C78DC" />
+            <Setter Property="Background" Value="#F2F7FF" />
+        </Style>
+        <Style Selector="TextBlock.header">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="24">
+        <TextBlock DockPanel.Dock="Top" Classes="pageTitle" Text="{Binding Title}" Margin="0,0,0,16" />
+
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Foreground="#3C3C3C"
+                   FontSize="14" Margin="0,12,0,0" TextWrapping="Wrap" />
+
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0"
+                    HorizontalAlignment="Right" IsVisible="{Binding IsPreviewState}">
+            <Button Content="Cancel" Command="{Binding CancelCommand}" />
+            <Button Classes="accent" Content="Confirm Import" Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+
+        <Grid>
+            <!-- Drop state -->
+            <Border Background="#D6E6F8" CornerRadius="8" Padding="40" IsVisible="{Binding IsDropState}">
+                <Border Name="DropZone" Background="White" CornerRadius="8" BorderThickness="2"
+                        MaxWidth="560" MaxHeight="320" DragDrop.AllowDrop="True">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+                        <TextBlock Text="📄" FontSize="40" HorizontalAlignment="Center" />
+                        <TextBlock Text="Upload your statement file:" FontWeight="Bold" FontSize="15"
+                                   Foreground="#3C3C3C" HorizontalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                            <TextBlock Text="Drag &amp; Drop or" Foreground="#787878" VerticalAlignment="Center" />
+                            <Button Theme="{StaticResource PlainButton}" Command="{Binding BrowseCommand}">
+                                <TextBlock Text="browse" Foreground="#3C78DC" TextDecorations="Underline" />
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Text="Supported: .qfx, .ofx" FontSize="12" Foreground="#8C8C8C"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Border>
+
+            <!-- Preview state -->
+            <Border IsVisible="{Binding IsPreviewState}" BorderBrush="#D2D2D2" BorderThickness="1" CornerRadius="6">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid ColumnDefinitions="110,100,2*,2*,110,80,90" Margin="12,8">
+                        <TextBlock Classes="header" Text="Account" />
+                        <TextBlock Classes="header" Grid.Column="1" Text="Date" />
+                        <TextBlock Classes="header" Grid.Column="2" Text="Description" />
+                        <TextBlock Classes="header" Grid.Column="3" Text="Memo" />
+                        <TextBlock Classes="header" Grid.Column="4" Text="Amount" HorizontalAlignment="Right" />
+                        <TextBlock Classes="header" Grid.Column="5" Text="Check #" Margin="12,0,0,0" />
+                        <TextBlock Classes="header" Grid.Column="6" Text="Type" />
+                    </Grid>
+                    <ListBox Grid.Row="1" ItemsSource="{Binding Rows}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ImportPreviewRow">
+                                <Grid ColumnDefinitions="110,100,2*,2*,110,80,90">
+                                    <TextBlock Text="{Binding Account}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Date, StringFormat='{}{0:yyyy-MM-dd}'}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Description}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Memo}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                    <TextBlock Grid.Column="4" Classes="money" HorizontalAlignment="Right"
+                                               Classes.positive="{Binding IsPositive}" Classes.negative="{Binding IsNegative}"
+                                               Text="{Binding Amount, StringFormat='{}{0:C2}'}" />
+                                    <TextBlock Grid.Column="5" Text="{Binding CheckNumber}" Margin="12,0,0,0" />
+                                    <TextBlock Grid.Column="6" Text="{Binding Type}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>
