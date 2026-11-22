@@ -9,7 +9,8 @@ using System.Linq;
 
 namespace SmartBudget.Application.Recurring;
 
-public sealed record AutoPayTxn(long Id, long AccountId, DateOnly Date, string Title, long AmountCents);
+/// <param name="Memo">Statement memo, when the bank provides one (used to tell card purchases from bill payments).</param>
+public sealed record AutoPayTxn(long Id, long AccountId, DateOnly Date, string Title, long AmountCents, string Memo = "");
 
 
 public sealed record DetectedAutoPay(

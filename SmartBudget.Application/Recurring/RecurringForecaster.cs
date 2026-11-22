@@ -72,6 +72,37 @@ public static class RecurringForecaster
             kept.Add(s);
         }
 
+        // Payment streams fill the gaps: several payments a month to one payee, and payees that were renamed.
+        foreach (var b in BillStreamDetector.Detect(history, minOccurrences))
+        {
+            var txns = b.TransactionIds.Select(id => byId[id]).ToArray();
+            var stream = new RecurringSeries(
+                Key: $"bill:stream:{b.Key}",
+                Name: b.DisplayName,
+                Kind: RecurringKind.Bill,
+                Cadence: RecurringCadence.Monthly,
+                AmountCents: b.AmountCents,
+                Confidence: b.Confidence,
+                Count: txns.Length,
+                FirstSeen: b.FirstSeen,
+                LastSeen: b.LastSeen,
+                DaysOfMonth: [b.NominalDayOfMonth],
+                TransactionIds: b.TransactionIds,
+                Explanation: BillStreamDetector.Explain(b, txns));
+
+            var overlapping = kept.Where(k => Overlaps(k, stream)).ToArray();
+            if (overlapping.Length == 0)
+            {
+                kept.Add(stream);
+            }
+            else if (overlapping.Length == 1 && Extends(stream, overlapping[0]))
+            {
+                // Same series seen further (e.g. across a rename): take the longer history but keep the old key,
+                // so an include/exclude choice the user already made still applies.
+                kept[kept.IndexOf(overlapping[0])] = stream with { Key = overlapping[0].Key };
+            }
+        }
+
         return kept
             .OrderBy(s => s.Kind)
             .ThenByDescending(s => Math.Abs(s.MonthlyEquivalent))
@@ -177,6 +208,12 @@ public static class RecurringForecaster
         var shared = a.TransactionIds.Intersect(b.TransactionIds).Count();
         return shared >= Math.Min(a.TransactionIds.Count, b.TransactionIds.Count) / 2.0;
     }
+
+    /// <summary><paramref name="longer"/> holds (nearly) all of <paramref name="shorter"/>'s transactions and more after it.</summary>
+    private static bool Extends(RecurringSeries longer, RecurringSeries shorter) =>
+        longer.Kind == shorter.Kind
+        && longer.LastSeen > shorter.LastSeen
+        && longer.TransactionIds.Intersect(shorter.TransactionIds).Count() >= shorter.TransactionIds.Count * 0.9;
 
     /// <summary>Median of the last (up to) six amounts, so a raise is picked up quickly.</summary>
     private static long TypicalRecentAmount(AutoPayTxn[] txnsAsc)

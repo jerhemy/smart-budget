@@ -1,3 +1,4 @@
+using SmartBudget.Application.Recurring;
 using SmartBudget.Application.Services;
 using SmartBudget.Domain.Abstractions.Infrastructure;
 using SmartBudget.Domain.Accounts;
@@ -71,6 +72,26 @@ public class RecurringServiceTests
         Assert.Equal(50000, november[0].EndingBalanceCents);
         Assert.Equal(-50000, november[^1].EndingBalanceCents);
         Assert.Equal(50000, await calendar.GetPreviousBalance(AccountId, 2025, 11, default));
+    }
+
+    [Fact]
+    public void Each_projected_occurrence_carries_its_own_series_when_names_match()
+    {
+        static RecurringSeries Series(string key, RecurringCadence cadence, int day) => new(
+            key, "SAME NAME", RecurringKind.Bill, cadence, -1000, 1, 6,
+            new DateOnly(2025, 3, day), new DateOnly(2025, 8, day), [day], [], "");
+
+        var snapshot = new RecurringSnapshot(AccountId, new DateOnly(2025, 8, 20),
+        [
+            new RecurringSeriesStatus(Series("a", RecurringCadence.Monthly, 10), IsActive: true, IsIncluded: true),
+            new RecurringSeriesStatus(Series("b", RecurringCadence.Weekly, 15), IsActive: true, IsIncluded: true),
+        ]);
+
+        var occurrences = RecurringService.ProjectOccurrences(snapshot, new DateOnly(2025, 8, 21), new DateOnly(2025, 9, 21));
+
+        Assert.Equal(["a"], occurrences.Where(o => o.Series.Cadence == RecurringCadence.Monthly).Select(o => o.Series.Key).Distinct());
+        Assert.Equal(5, occurrences.Count(o => o.Series.Key == "b")); // weekly from Aug 15: Aug 22 … Sep 19
+        Assert.Equal(occurrences.Count, RecurringService.Project(snapshot, new DateOnly(2025, 8, 21), new DateOnly(2025, 9, 21)).Count);
     }
 
     // ---------------- fakes ----------------

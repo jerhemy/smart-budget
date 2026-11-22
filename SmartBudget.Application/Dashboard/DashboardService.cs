@@ -134,9 +134,9 @@ public sealed class DashboardService(
         var forecast = await BuildForecastAsync(all.Select(a => a.Id).ToArray(), snapshots, today, totalBalance, ct);
 
         var upcoming = all.Zip(snapshots)
-            .SelectMany(x => RecurringService.Project(x.Second.Snapshot, tomorrow, today.AddDays(UpcomingDays + 1))
-                .Select(p => new UpcomingItem(p.Date, p.Description, x.First.Id, x.First.Name, p.AmountCents,
-                    x.Second.Snapshot.Series.First(s => s.Series.Name == p.Description).Series.Cadence)))
+            // Each occurrence carries its own series: two series can share a name (two payments to one payee).
+            .SelectMany(x => RecurringService.ProjectOccurrences(x.Second.Snapshot, tomorrow, today.AddDays(UpcomingDays + 1))
+                .Select(p => new UpcomingItem(p.Date, p.Series.Name, x.First.Id, x.First.Name, p.AmountCents, p.Series.Cadence)))
             .OrderBy(u => u.Date).ThenBy(u => u.AmountCents)
             .ToArray();
 

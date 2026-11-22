@@ -142,9 +142,12 @@ public static class RecurringDepositDetector
         var gaps = ComputeDayGaps(datesAsc);
         if (gaps.Length == 0) return ("Unknown", 0);
 
-        // Start with semi-monthly (special)
+        // Start with semi-monthly (special). Its day-of-month windows cover over half the month, so a deposit paid once
+        // a month on the 1st, 15th or 28th fills them too and was projected twice a month. Semi-monthly pay averages
+        // about 15 days between deposits; monthly about 30.
         var bestName = "SemiMonthly";
-        var bestScore = SemiMonthlyScore(series);
+        var averageGap = gaps.Average();
+        var bestScore = averageGap <= 20 ? SemiMonthlyScore(series) : 0;
 
         // Compare against fixed-gap cadences
         foreach (var c in Cadences)

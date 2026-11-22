@@ -38,7 +38,7 @@ public sealed class RecurringService(ITransactionRepository transactions, IRecur
             accountId, horizon.Value.AddMonths(-LookbackMonths), horizon.Value.AddDays(1), ct);
 
         var history = rows
-            .Select(r => new AutoPayTxn(r.Id, accountId, r.Date, r.Description ?? string.Empty, r.AmountCents))
+            .Select(r => new AutoPayTxn(r.Id, accountId, r.Date, r.Description ?? string.Empty, r.AmountCents, r.Memo ?? string.Empty))
             .ToArray();
 
         var excluded = await preferences.GetExcludedKeysAsync(accountId, ct);
@@ -69,32 +69,42 @@ public sealed class RecurringService(ITransactionRepository transactions, IRecur
 
     public static IReadOnlyList<TransactionRow> Project(RecurringSnapshot snapshot, DateOnly startInclusive, DateOnly endExclusive)
     {
-        if (snapshot.DataHorizon is not { } horizon) return [];
+        return Occurrences(snapshot, startInclusive, endExclusive)
+            .Select(x => new TransactionRow(
+                // Synthetic negative id: unique per (series, date) and never collides with real rows.
+                Id: -((long)x.Occurrence.Date.DayNumber * 1000 + x.Index + 1),
+                Date: x.Occurrence.Date,
+                Description: x.Occurrence.Series.Name,
+                Memo: $"Projected · {x.Occurrence.Series.Cadence}",
+                AmountCents: x.Occurrence.AmountCents,
+                Source: ProjectedSource))
+            .OrderBy(r => r.Date).ThenBy(r => r.AmountCents)
+            .ToArray();
+    }
+
+    /// <summary>Same occurrences as <see cref="Project"/>, each with the series it came from.</summary>
+    public static IReadOnlyList<ProjectedOccurrence> ProjectOccurrences(RecurringSnapshot snapshot, DateOnly startInclusive, DateOnly endExclusive) =>
+        Occurrences(snapshot, startInclusive, endExclusive)
+            .Select(x => x.Occurrence)
+            .OrderBy(o => o.Date).ThenBy(o => o.AmountCents)
+            .ToArray();
+
+    private static IEnumerable<(int Index, ProjectedOccurrence Occurrence)> Occurrences(
+        RecurringSnapshot snapshot, DateOnly startInclusive, DateOnly endExclusive)
+    {
+        if (snapshot.DataHorizon is not { } horizon) yield break;
 
         var cap = horizon.AddMonths(MaxForecastMonths).AddDays(1);
         if (endExclusive > cap) endExclusive = cap;
-        if (endExclusive <= startInclusive) return [];
+        if (endExclusive <= startInclusive) yield break;
 
-        var rows = new List<TransactionRow>();
         for (var i = 0; i < snapshot.Series.Count; i++)
         {
             var status = snapshot.Series[i];
             if (!status.IsForecast) continue;
 
             foreach (var occ in RecurringForecaster.Project(status.Series, horizon, endExclusive))
-            {
-                if (occ.Date < startInclusive) continue;
-                rows.Add(new TransactionRow(
-                    // Synthetic negative id: unique per (series, date) and never collides with real rows.
-                    Id: -((long)occ.Date.DayNumber * 1000 + i + 1),
-                    Date: occ.Date,
-                    Description: status.Series.Name,
-                    Memo: $"Projected · {status.Series.Cadence}",
-                    AmountCents: occ.AmountCents,
-                    Source: ProjectedSource));
-            }
+                if (occ.Date >= startInclusive) yield return (i, occ);
         }
-
-        return rows.OrderBy(r => r.Date).ThenBy(r => r.AmountCents).ToArray();
     }
 }
