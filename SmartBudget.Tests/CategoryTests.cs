@@ -65,7 +65,7 @@ public class CategoryTests
         Assert.Equal((Groceries, CategorySource.Manual), Pair(resolver.Resolve(1, "SAFEWAY #1234", -500, Groceries.Id)));
         Assert.Equal((Shopping, CategorySource.MerchantRule), Pair(resolver.Resolve(1, "SAFEWAY #0999", -500, null)));
         Assert.Equal((Groceries, CategorySource.Automatic), Pair(resolver.Resolve(1, "KROGER 123", -500, null)));
-        Assert.Equal((Paycheck, CategorySource.Automatic), Pair(resolver.Resolve(99, "ACME CORP", 250000, null)));
+        Assert.Equal((Paycheck, CategorySource.RecurringDeposit), Pair(resolver.Resolve(99, "ACME CORP", 250000, null)));
         Assert.Equal(CategorySource.None, resolver.Resolve(98, "ACME CORP", 250000, null).Source);
 
         static (Category?, CategorySource) Pair(ResolvedCategory r) => (r.Category, r.Source);
@@ -89,6 +89,28 @@ public class CategoryTests
         Assert.All(txns, t => Assert.False(t.IsTransfer));
         var june = LedgerAnalytics.Summarize(txns, day, day);
         Assert.Equal((sign < 0 ? 50000L : 0L, sign > 0 ? 50000L : 0L), (june.IncomeCents, june.SpendingCents));
+    }
+
+    [Fact]
+    public void Income_is_never_paired_as_a_transfer_with_a_same_sized_charge_in_another_account()
+    {
+        var cardPayment = new Category(6, "DEBT_CREDIT_CARD", "Credit Card Payments", 60, "Debt Payments", CategoryKind.Expense, 3, 60);
+
+        // A bill paid from one account three days before a paycheck of the same amount lands in another.
+        var txns = LedgerAnalytics.MarkTransfers(
+        [
+            new LedgerTxn(1, 1, "Checking A", new(2025, 6, 10), "EXAMPLE BANK AUTOPAY PAYMENT", -200000, "Qfx") { Category = cardPayment },
+            new LedgerTxn(2, 2, "Checking B", new(2025, 6, 13), "EXAMPLE CORP PAYROLL", 200000, "Qfx")
+                { Category = Paycheck, CategorySource = CategorySource.Automatic },
+            new LedgerTxn(3, 1, "Checking A", new(2025, 6, 20), "TO EXAMPLE SAVINGS", -50000, "Qfx") { Category = Savings },
+            // A monthly transfer only guessed to be pay because it recurs: still paired.
+            new LedgerTxn(4, 3, "Savings", new(2025, 6, 20), "FROM EXAMPLE CHECKING", 50000, "Qfx")
+                { Category = Paycheck, CategorySource = CategorySource.RecurringDeposit },
+        ]);
+
+        Assert.Equal([false, false, true, true], txns.Select(t => t.IsTransfer));
+        var june = LedgerAnalytics.Summarize(txns, new(2025, 6, 1), new(2025, 6, 30));
+        Assert.Equal((200000L, 200000L), (june.IncomeCents, june.SpendingCents));
     }
 
     [Fact]

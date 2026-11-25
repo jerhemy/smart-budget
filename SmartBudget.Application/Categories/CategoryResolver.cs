@@ -12,8 +12,14 @@ public enum CategorySource
     /// <summary>The user's "always categorize this merchant as …" rule.</summary>
     MerchantRule,
 
-    /// <summary>Built-in keyword rules or a detected recurring paycheck.</summary>
+    /// <summary>Built-in keyword rules.</summary>
     Automatic,
+
+    /// <summary>
+    /// A large recurring deposit assumed to be pay. Only a guess: a monthly transfer from another of the
+    /// user's accounts looks the same, so transfer matching may still pair it.
+    /// </summary>
+    RecurringDeposit,
 
     None,
 }
@@ -66,7 +72,7 @@ public sealed class CategoryResolver
             return new ResolvedCategory(builtIn, CategorySource.Automatic);
 
         if (amountCents >= MinPaycheckCents && _recurringIncomeIds.Contains(transactionId) && _byCode.TryGetValue(PaycheckCode, out var pay))
-            return new ResolvedCategory(pay, CategorySource.Automatic);
+            return new ResolvedCategory(pay, CategorySource.RecurringDeposit);
 
         return ResolvedCategory.None;
     }

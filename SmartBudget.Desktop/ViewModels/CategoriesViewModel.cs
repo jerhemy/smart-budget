@@ -309,7 +309,7 @@ public sealed class CategoryTxnViewModel(LedgerTxn t, Func<LedgerTxn, Task> onCh
     {
         CategorySource.Manual => "Set manually",
         CategorySource.MerchantRule => "Your rule",
-        CategorySource.Automatic => "Automatic",
+        CategorySource.Automatic or CategorySource.RecurringDeposit => "Automatic",
         _ => "",
     };
     public IAsyncRelayCommand ChangeCommand { get; } = new AsyncRelayCommand(() => onChange(t));

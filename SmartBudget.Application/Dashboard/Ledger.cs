@@ -76,17 +76,24 @@ public static class LedgerAnalytics
     /// Pairs a charge in one account with a deposit of the same amount in a different account within
     /// <paramref name="windowDays"/> days, and marks both as transfers. Transfers to accounts that
     /// aren't in the app can't be matched and still count as spending.
-    /// Apply categories first: initial balances are never paired.
+    /// Apply categories first: initial balances and known income (payroll, interest, a refund, or anything the
+    /// user filed as income) are never paired, so a paycheck can't be mistaken for the other half of a
+    /// same-sized bill payment from another account. A recurring deposit only guessed to be pay can still pair,
+    /// because a monthly transfer from another of the user's accounts looks just like one.
     /// </summary>
     public static IReadOnlyList<LedgerTxn> MarkTransfers(IReadOnlyList<LedgerTxn> txns, int windowDays = 3)
     {
+        static bool CanPair(LedgerTxn t) =>
+            t.Category is not { IsInitialBalance: true }
+            && !(t.Category?.Kind == CategoryKind.Income && t.CategorySource != CategorySource.RecurringDeposit);
+
         var depositsByAmount = txns
-            .Where(t => t.AmountCents > 0 && t.Category is not { IsInitialBalance: true })
+            .Where(t => t.AmountCents > 0 && CanPair(t))
             .GroupBy(t => t.AmountCents)
             .ToDictionary(g => g.Key, g => g.ToList());
 
         var matched = new HashSet<long>();
-        foreach (var charge in txns.Where(t => t.AmountCents < 0 && t.Category is not { IsInitialBalance: true }).OrderBy(t => t.Date).ThenBy(t => t.Id))
+        foreach (var charge in txns.Where(t => t.AmountCents < 0 && CanPair(t)).OrderBy(t => t.Date).ThenBy(t => t.Id))
         {
             if (!depositsByAmount.TryGetValue(-charge.AmountCents, out var candidates)) continue;
 

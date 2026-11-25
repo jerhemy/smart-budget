@@ -51,7 +51,7 @@ public sealed partial class TransactionLineViewModel : ViewModelBase
     {
         CategorySource.Manual => $"{Category.Category?.DisplayName} (set for this transaction)",
         CategorySource.MerchantRule => $"{Category.Category?.DisplayName} (your rule for this merchant)",
-        CategorySource.Automatic => $"{Category.Category?.DisplayName} (automatic)",
+        CategorySource.Automatic or CategorySource.RecurringDeposit => $"{Category.Category?.DisplayName} (automatic)",
         _ => "No category yet",
     };
 }
