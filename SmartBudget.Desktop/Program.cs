@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Logging;
 using SmartBudget.Desktop.Services;
+using Velopack;
 
 namespace SmartBudget.Desktop;
 
@@ -11,6 +12,9 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Must run first: when the installer or updater starts the app to run a hook, this handles it and exits.
+        VelopackApp.Build().Run();
+
         AppLog.Initialize();
         try
         {

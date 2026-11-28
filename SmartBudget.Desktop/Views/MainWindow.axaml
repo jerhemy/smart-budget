@@ -44,6 +44,33 @@
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="SmartBudget" Foreground="White"
                            FontSize="20" FontWeight="Bold" Margin="20,22,20,6" />
+
+                <!-- Version, and the update notice when a newer release is on GitHub -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="#23374B" BorderThickness="0,1,0,0"
+                        Padding="20,10,20,12">
+                    <StackPanel Spacing="6">
+                        <StackPanel Spacing="6" IsVisible="{Binding Updates.HasNotice}">
+                            <TextBlock Text="{Binding Updates.AvailableText}" Foreground="White"
+                                       FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Updates.Error}" Foreground="#FF9A9A" FontSize="11"
+                                       TextWrapping="Wrap" IsVisible="{Binding Updates.IsFailed}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Updates.CanUpdate}">
+                                <Button Content="{Binding Updates.UpdateButtonText}"
+                                        Command="{Binding Updates.UpdateCommand}" />
+                                <Button Theme="{StaticResource PlainButton}" Command="{Binding Updates.OpenReleaseNotesCommand}"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="What's new" Foreground="#6FC1FF" TextDecorations="Underline" />
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Spacing="4" IsVisible="{Binding Updates.IsDownloading}">
+                                <TextBlock Text="Downloading…" Foreground="#DCE6F0" FontSize="11" />
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding Updates.Progress}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Updates.VersionText}" Foreground="#8296AA" FontSize="11"
+                                   ToolTip.Tip="{Binding Updates.VersionTip}" />
+                    </StackPanel>
+                </Border>
                 <ScrollViewer>
                     <ItemsControl ItemsSource="{Binding NavEntries}" Margin="0,0,0,16">
                         <ItemsControl.DataTemplates>

@@ -17,9 +17,11 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
     private PageKey? _currentKey;
     private long? _lastAccountId;
 
-    public ShellViewModel(IServiceProvider services, IAccountRepository accounts, IAppStateStore appState, IDialogService dialogs)
+    public ShellViewModel(IServiceProvider services, IAccountRepository accounts, IAppStateStore appState,
+        IDialogService dialogs, UpdateViewModel updates)
     {
         _services = services;
+        Updates = updates;
         _accounts = accounts;
         _dialogs = dialogs;
 
@@ -27,6 +29,8 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
     }
 
     public ObservableCollection<NavEntryViewModel> NavEntries { get; } = [];
+
+    public UpdateViewModel Updates { get; }
 
     [ObservableProperty] private PageViewModel? _currentPage;
 

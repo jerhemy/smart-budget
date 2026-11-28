@@ -29,6 +29,7 @@ public static class ServiceRegistration
         services.AddSqlite();
 
         // Shell + pages. Pages are singletons so they keep state between visits.
+        services.AddSingleton<UpdateViewModel>();
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<INavigator>(sp => sp.GetRequiredService<ShellViewModel>());
         services.AddSingleton<DashboardViewModel>();

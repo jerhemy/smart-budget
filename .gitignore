@@ -70,3 +70,7 @@ nunit-*.xml
 # Per-user IDE settings
 .idea/
 *.user
+
+# Release tooling
+node_modules/
+dist/
