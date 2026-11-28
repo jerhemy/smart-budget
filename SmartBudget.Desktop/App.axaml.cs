@@ -1,5 +1,6 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using SmartBudget.Application;
 using SmartBudget.Desktop.Services;
@@ -18,10 +19,16 @@ public partial class App : Avalonia.Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // Exceptions thrown on the UI thread (event handlers, async void continuations, bindings)
+        // land here first. Log them; Avalonia still terminates the app afterwards.
+        Dispatcher.UIThread.UnhandledException += (_, e) =>
+            AppLog.Fatal("UI", "Unhandled exception on UI thread", e.Exception);
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var store = new JsonSettingsStore(JsonSettingsStore.DefaultPath);
             var dialogs = new DialogService(desktop);
+            AppLog.Info("App", $"Settings file: {JsonSettingsStore.DefaultPath}");
             var settings = store.Load();
 
             if (settings is null || string.IsNullOrWhiteSpace(settings.DataDirectory))
@@ -54,6 +61,7 @@ public partial class App : Avalonia.Application
         IDialogService dialogs,
         AppSettings settings)
     {
+        AppLog.Info("App", $"Data directory: {settings.DataDirectory}");
         _services = ServiceRegistration.Build(settings, store, dialogs);
 
         Directory.CreateDirectory(settings.DataDirectory);
@@ -64,6 +72,8 @@ public partial class App : Avalonia.Application
         desktop.MainWindow = main;
         main.Show();
 
-        _ = shell.InitializeAsync();
+        shell.InitializeAsync().ContinueWith(
+            t => AppLog.Error("App", "Shell initialization failed", t.Exception),
+            TaskContinuationOptions.OnlyOnFaulted);
     }
 }

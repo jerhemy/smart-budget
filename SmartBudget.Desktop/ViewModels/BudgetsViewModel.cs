@@ -82,6 +82,7 @@ public sealed partial class BudgetsViewModel(
         }
         catch (Exception ex)
         {
+            AppLog.Error("Budgets", "Caught exception", ex);
             await dialogs.ShowErrorAsync("Error loading budgets", ex.Message);
         }
     }

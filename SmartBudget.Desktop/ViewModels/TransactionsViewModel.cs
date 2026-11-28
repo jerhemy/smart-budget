@@ -110,6 +110,7 @@ public sealed partial class TransactionsViewModel(
         }
         catch (Exception ex)
         {
+            AppLog.Error("Transactions", "Caught exception", ex);
             await dialogs.ShowErrorAsync("Error loading transactions", ex.Message);
         }
     }
@@ -279,6 +280,7 @@ public sealed partial class TransactionsViewModel(
         }
         catch (Exception ex)
         {
+            AppLog.Error("Transactions", "Caught exception", ex);
             await dialogs.ShowErrorAsync("Error deleting account", ex.Message);
         }
     }

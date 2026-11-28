@@ -1,3 +1,4 @@
+using SmartBudget.Desktop.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmartBudget.Domain.Abstractions.Infrastructure;
@@ -85,6 +86,7 @@ public sealed partial class TransactionEditorViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            AppLog.Error("TransactionEditor", "Caught exception", ex);
             Error = $"Failed to save: {ex.Message}";
         }
     }

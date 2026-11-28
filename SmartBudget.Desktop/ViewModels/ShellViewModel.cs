@@ -70,6 +70,7 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
         }
         catch (Exception ex)
         {
+            AppLog.Error("Shell", "Caught exception", ex);
             await _dialogs.ShowErrorAsync("Error loading accounts", ex.Message);
         }
     }
@@ -136,6 +137,7 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
         }
         catch (Exception ex)
         {
+            AppLog.Error("Shell", "Caught exception", ex);
             // The WinForms NavigationService swallowed these (fixes.md F-B9); surface them instead.
             await _dialogs.ShowErrorAsync($"Error opening {page.Title}", ex.Message);
         }

@@ -79,6 +79,7 @@ public sealed partial class ImportViewModel(
         }
         catch (Exception ex)
         {
+            AppLog.Error("Import", "Caught exception", ex);
             ResetToDropState();
             Status = $"Error parsing file: {ex.Message}";
         }
@@ -116,6 +117,7 @@ public sealed partial class ImportViewModel(
         }
         catch (Exception ex)
         {
+            AppLog.Error("Import", "Caught exception", ex);
             Status = $"Import failed: {ex.Message}";
         }
         finally

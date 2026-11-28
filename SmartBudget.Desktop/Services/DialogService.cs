@@ -55,7 +55,12 @@ public sealed class DialogService(IClassicDesktopStyleApplicationLifetime deskto
 
     public async Task ShowErrorAsync(string title, string message)
     {
-        if (Owner is not { } owner) return;
+        AppLog.Warn("Dialog", $"Error shown: {title}: {message}");
+        if (Owner is not { } owner)
+        {
+            AppLog.Warn("Dialog", "No owner window; error dialog could not be displayed");
+            return;
+        }
         await new MessageWindow(title, message, "OK", null).ShowDialog<bool>(owner);
     }
 

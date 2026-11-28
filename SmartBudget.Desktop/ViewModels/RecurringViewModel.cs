@@ -91,6 +91,7 @@ public sealed partial class RecurringViewModel(
         }
         catch (Exception ex)
         {
+            AppLog.Error("Recurring", "Caught exception", ex);
             await dialogs.ShowErrorAsync("Error detecting recurring transactions", ex.Message);
         }
 
@@ -106,6 +107,7 @@ public sealed partial class RecurringViewModel(
         }
         catch (Exception ex)
         {
+            AppLog.Error("Recurring", "Caught exception", ex);
             await dialogs.ShowErrorAsync("Error saving preference", ex.Message);
         }
         UpdateSummary();

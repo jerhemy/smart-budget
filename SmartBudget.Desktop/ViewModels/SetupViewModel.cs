@@ -51,6 +51,7 @@ public sealed partial class SetupViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            AppLog.Error("Setup", "Caught exception", ex);
             Error = $"Cannot create folder: {ex.Message}";
             return;
         }

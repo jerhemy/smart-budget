@@ -106,6 +106,7 @@ public sealed partial class CategoriesViewModel(CategoryService categories, IDia
         }
         catch (Exception ex)
         {
+            AppLog.Error("Categories", "Caught exception", ex);
             await dialogs.ShowErrorAsync("Error loading categories", ex.Message);
         }
     }
