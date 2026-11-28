@@ -26,9 +26,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Domain\SmartBudget.Domain.csproj" />
+        <ProjectReference Include="..\SmartBudget.Domain\SmartBudget.Domain.csproj" />
         <ProjectReference Include="..\SmartBudget.Application\SmartBudget.Application.csproj" />
-        <ProjectReference Include="..\Infrastructure\SmartBudget.Infrastructure.csproj" />
+        <ProjectReference Include="..\SmartBudget.Infrastructure\SmartBudget.Infrastructure.csproj" />
     </ItemGroup>
 
 </Project>
