@@ -1,0 +1,16 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Domain/">
+    <Project Path="Domain/SmartBudget.Domain.csproj" />
+  </Folder>
+  <Folder Name="/Infrastructure/">
+    <Project Path="Infrastructure/SmartBudget.Infrastructure.csproj" />
+  </Folder>
+  <Project Path="SmartBudget.Application/SmartBudget.Application.csproj" />
+  <Project Path="SmartBudget.Desktop/SmartBudget.Desktop.csproj" />
+  <Project Path="SmartBudget.Tests/SmartBudget.Tests.csproj" />
+</Solution>
