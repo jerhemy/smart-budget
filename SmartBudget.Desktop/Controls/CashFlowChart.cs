@@ -126,7 +126,8 @@ public sealed class CashFlowChart : Control
 
         var x = e.GetPosition(this).X - Left;
         var w = Bounds.Width - Left - Right;
-        var index = x < 0 || x > w ? -1 : (int)(x / (w / points.Count));
+        // x == w (the right edge pixel) would compute index == Count; clamp to the last slot.
+        var index = w <= 0 || x < 0 || x > w ? -1 : Math.Min((int)(x / (w / points.Count)), points.Count - 1);
         if (index == _hover) return;
 
         _hover = index;
