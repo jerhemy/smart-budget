@@ -90,9 +90,12 @@ try {
             '--outputDir', $outDir,
             '--yes'
         ) + $noInstaller)
+    }
 
-        # vpk also writes assets.<rid>.json (only read by `vpk upload`) and RELEASES-<rid> (for apps migrating
-        # from Squirrel). The app's updater reads neither, so keep them out of the release.
+    # vpk also writes assets.<rid>.json (only read by `vpk upload`) and RELEASES-<rid> (for apps migrating from
+    # Squirrel). The app's updater reads neither, so keep them out of the release. This runs after every runtime is
+    # packed because packing one runtime rewrites the RELEASES files of the others already in the folder.
+    foreach ($rid in $Runtime) {
         Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $outDir "assets.$rid.json"), (Join-Path $outDir "RELEASES-$rid")
     }
 }
