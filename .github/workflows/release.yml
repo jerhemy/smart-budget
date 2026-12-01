@@ -43,7 +43,7 @@ jobs:
     needs: version
     uses: ./.github/workflows/build.yml
     with:
-      version: ${{ needs.version.outputs.version || format('0.0.0-main.{0}', github.run_number) }}
+      version: ${{ needs.version.outputs.version || format('0.0.1-main.{0}', github.run_number) }}
 
   release:
     name: Publish release

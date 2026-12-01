@@ -42,5 +42,5 @@ jobs:
   build:
     uses: ./.github/workflows/build.yml
     with:
-      version: 0.0.0-ci.${{ github.run_number }}
+      version: 0.0.1-ci.${{ github.run_number }}
       retention-days: 3

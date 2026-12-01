@@ -4,11 +4,12 @@
 
 .DESCRIPTION
     For each runtime identifier, runs a self-contained, single-file `dotnet publish` and then `vpk pack` with
-    the runtime as the Velopack channel (win-x64, osx-arm64, ...). That writes, into the output folder:
-      win-*    SmartBudget-<rid>-Setup.exe and -Portable.zip
+    the runtime as the Velopack channel (win-x64, osx-arm64, ...). Only portable builds are made, no installers.
+    That writes, into the output folder:
+      win-*    SmartBudget-<rid>-Portable.zip
       linux-*  SmartBudget-<rid>.AppImage
-      osx-*    SmartBudget-<rid>-Setup.pkg and -Portable.zip (an .app bundle)
-    plus the update feed the app reads: releases.<rid>.json, assets.<rid>.json and the .nupkg.
+      osx-*    SmartBudget-<rid>-Portable.zip (an .app bundle)
+    plus the update feed the app reads: releases.<rid>.json and SmartBudget-<version>-<rid>-full.nupkg.
     Each runtime has to be packed on its own OS (Windows on Windows, and so on).
 
 .EXAMPLE
@@ -74,7 +75,9 @@ try {
         $mainExe = if ($rid -like 'win-*') { "$executable.exe" } else { $executable }
 
         Write-Host "Packing $rid"
-        Invoke-Native dotnet @(
+        # Portable builds only. Linux has no installer to skip: its AppImage is already portable.
+        $noInstaller = if ($rid -like 'linux-*') { @() } else { @('--noInst') }
+        Invoke-Native dotnet (@(
             'vpk', 'pack',
             '--packId', $packId,
             '--packVersion', $Version,
@@ -86,7 +89,14 @@ try {
             '--channel', $rid,
             '--outputDir', $outDir,
             '--yes'
-        )
+        ) + $noInstaller)
+    }
+
+    # vpk also writes assets.<rid>.json (only read by `vpk upload`) and RELEASES-<rid> (for apps migrating from
+    # Squirrel). The app's updater reads neither, so keep them out of the release. This runs after every runtime is
+    # packed because packing one runtime rewrites the RELEASES files of the others already in the folder.
+    foreach ($rid in $Runtime) {
+        Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $outDir "assets.$rid.json"), (Join-Path $outDir "RELEASES-$rid")
     }
 }
 finally {
