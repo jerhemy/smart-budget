@@ -34,7 +34,7 @@ Updates are packaged with [Velopack](https://velopack.io/). To build the same pa
 (each platform's packages only build on that OS):
 
 ```powershell
-./build/package.ps1 -Version 0.0.0-local -Runtime win-x64
+./build/package.ps1 -Version 0.0.1-local -Runtime win-x64
 ```
 
 To try an update without publishing one, pack an older and a newer version into two folders, run
