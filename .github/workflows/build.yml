@@ -1,4 +1,4 @@
-# Reusable: test the app and pack it with Velopack (installers + update feed) on Windows, Linux and macOS.
+# Reusable: test the app and pack it with Velopack (portable builds + update feed) on Windows, Linux and macOS.
 # Each OS packs its own two runtimes; their files are named per channel, so they can share one release.
 name: Build
 
