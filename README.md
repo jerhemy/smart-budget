@@ -6,25 +6,28 @@ on a dashboard. Data is stored in a local SQLite database in a folder you choose
 
 ## Install
 
-Download the file for your platform from the
-[latest release](https://github.com/jerhemy/smart-budget/releases/latest):
+SmartBudget is portable: there's no installer. Download the file for your platform from the
+[latest release](https://github.com/jerhemy/smart-budget/releases/latest), unzip it anywhere and run it:
 
 | Platform | File |
 | --- | --- |
-| Windows | `SmartBudget-win-x64-Setup.exe` (or `-Portable.zip`); `win-arm64` for ARM |
-| macOS | `SmartBudget-osx-arm64-Setup.pkg` (Apple silicon) or `osx-x64` (Intel) |
-| Linux | `SmartBudget-linux-x64.AppImage` or `linux-arm64` |
+| Windows | `SmartBudget-win-x64-Portable.zip` (`win-arm64` for ARM); run `SmartBudget.exe` |
+| macOS | `SmartBudget-osx-arm64-Portable.zip` (Apple silicon) or `osx-x64` (Intel); contains `SmartBudget.app` |
+| Linux | `SmartBudget-linux-x64.AppImage` or `linux-arm64`; `chmod +x` it and run it |
+
+The `releases.*.json` and `.nupkg` files in each release are the update feed the app reads; you
+don't need to download them.
 
 The builds aren't code-signed yet, so Windows SmartScreen and macOS Gatekeeper will warn the first
 time you open them.
 
 ## Updates
 
-An installed copy checks GitHub for a newer release 15 seconds after it starts and then every four
+A downloaded copy checks GitHub for a newer release 15 seconds after it starts and then every four
 hours. When there is one, the bottom of the side navigation shows **Update available** with a
 **What's new** link and an **Update and restart** button. Updating downloads the new version, closes
 the app, swaps in the new files and starts it again. Your database and settings are stored outside
-the install folder, so updates never touch them. A copy built from source can't update and doesn't
+the app's folder, so updates never touch them. A copy built from source can't update and doesn't
 check.
 
 Updates are packaged with [Velopack](https://velopack.io/). To build the same packages locally
@@ -71,7 +74,7 @@ don't follow the format (needs Node.js 22.14 or newer).
 
 On every push to `main`, the [Release workflow](.github/workflows/release.yml) works out the next
 version, tests and packages the app on Windows, Linux and macOS, then tags `v<version>`, publishes
-a GitHub release with the installers, update packages and release notes, and commits the updated
+a GitHub release with the portable builds, update feed and release notes, and commits the updated
 `CHANGELOG.md`. Pull requests run the same build plus a check of their commit messages and title.
 
 ## Logs
