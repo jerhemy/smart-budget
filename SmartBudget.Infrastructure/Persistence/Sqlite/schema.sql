@@ -207,13 +207,14 @@ ON recurring(account_id, description, amount_cents, start_date)
 WHERE enabled = 1;
 
 -- =========================
--- Recurring preferences: detected series the user excluded from the forecast.
+-- Recurring preferences: detected series the user excluded from the forecast, or forecasts at an amount they set.
 -- (Also created lazily by RecurringPreferencesRepository for databases made before this table existed.)
 -- =========================
 CREATE TABLE IF NOT EXISTS [recurring_preferences] (
     account_id   INTEGER NOT NULL,
     series_key   TEXT    NOT NULL,
     included     INTEGER NOT NULL DEFAULT 1,
+    amount_override_cents INTEGER NULL,  -- signed (charges negative); NULL = use the detected amount
     updated_utc  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     PRIMARY KEY (account_id, series_key),
     FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using SmartBudget.Application.Recurring;
 using SmartBudget.Application.Services;
 using SmartBudget.Desktop.Services;
@@ -27,7 +28,11 @@ public sealed partial class RecurringViewModel(
     public ObservableCollection<RecurringItemViewModel> Items { get; } = [];
 
     [ObservableProperty] private AccountOption? _selectedAccount;
-    [ObservableProperty] private RecurringItemViewModel? _selectedItem;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveAmountCommand), nameof(ResetAmountCommand))]
+    private RecurringItemViewModel? _selectedItem;
+
+    [ObservableProperty] private string _amountMessage = string.Empty;
 
     [ObservableProperty] private string _horizonText = string.Empty;
     [ObservableProperty] private decimal _monthlyIncome;
@@ -64,7 +69,9 @@ public sealed partial class RecurringViewModel(
         if (!_suppressReload) _ = LoadAsync();
     }
 
-    private async Task LoadAsync()
+    partial void OnSelectedItemChanged(RecurringItemViewModel? value) => AmountMessage = value?.AmountStatusText ?? string.Empty;
+
+    private async Task LoadAsync(string? selectKey = null)
     {
         Items.Clear();
         SelectedItem = null;
@@ -84,10 +91,10 @@ public sealed partial class RecurringViewModel(
 
             HorizonText = snapshot.DataHorizon is { } h
                 ? $"Detected from the {RecurringService.LookbackMonths} months of transactions up to {h:MMMM d, yyyy}. " +
-                  "Untick an item to leave it out of the balance forecast."
+                  "Untick an item to leave it out of the balance forecast, or select it to change the amount it is forecast at."
                 : "No transactions yet. Import a statement to detect recurring transactions.";
 
-            SelectedItem = Items.FirstOrDefault();
+            SelectedItem = Items.FirstOrDefault(i => i.Key == selectKey) ?? Items.FirstOrDefault();
         }
         catch (Exception ex)
         {
@@ -113,6 +120,56 @@ public sealed partial class RecurringViewModel(
         UpdateSummary();
     }
 
+    private bool CanEditAmount() => SelectedItem is { IsActive: true };
+
+    /// <summary>Forecast future occurrences of the selected series at the amount typed in.</summary>
+    [RelayCommand(CanExecute = nameof(CanEditAmount))]
+    private async Task SaveAmountAsync()
+    {
+        if (SelectedItem is not { } item || SelectedAccount is not { } account) return;
+
+        var text = item.AmountText.Trim();
+        if (!decimal.TryParse(text, NumberStyles.Currency, CultureInfo.CurrentCulture, out var amount) || amount < 0)
+        {
+            AmountMessage = $"\"{text}\" isn't a valid amount. Enter it without a minus sign, e.g. 54.99.";
+            return;
+        }
+        if (amount == 0)
+        {
+            AmountMessage = "To stop forecasting this item, untick it in the list instead.";
+            return;
+        }
+
+        var cents = (long)Math.Round(amount * 100m, MidpointRounding.AwayFromZero);
+        var signed = item.IsIncome ? cents : -cents;
+        // Typing the detected amount back in is the same as going back to it.
+        await SetAmountOverrideAsync(account, item, signed == item.DetectedAmountCents ? null : signed);
+    }
+
+    /// <summary>Go back to forecasting the selected series at its detected amount.</summary>
+    [RelayCommand(CanExecute = nameof(CanEditAmount))]
+    private async Task ResetAmountAsync()
+    {
+        if (SelectedItem is not { } item || SelectedAccount is not { } account) return;
+        await SetAmountOverrideAsync(account, item, null);
+    }
+
+    private async Task SetAmountOverrideAsync(AccountOption account, RecurringItemViewModel item, long? amountCents)
+    {
+        try
+        {
+            await recurring.SetAmountOverrideAsync(account.Id, item.Key, amountCents, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Recurring", "Caught exception", ex);
+            await dialogs.ShowErrorAsync("Error saving amount", ex.Message);
+            return;
+        }
+        // Reload so the next date, monthly totals and status text all reflect the new amount.
+        await LoadAsync(item.Key);
+    }
+
     private void UpdateSummary()
     {
         var used = Items.Where(i => i.IsForecast).ToArray();
@@ -131,6 +188,9 @@ public sealed partial class RecurringItemViewModel : ViewModelBase
     {
         Series = status.Series;
         IsActive = status.IsActive;
+        DetectedAmountCents = status.DetectedAmountCents;
+        IsAmountOverridden = status.IsAmountOverridden;
+        _amountText = Math.Abs(Amount).ToString("0.00", CultureInfo.CurrentCulture);
         _isIncluded = status.IsIncluded;
         _onIncludedChanged = onIncludedChanged;
 
@@ -146,6 +206,20 @@ public sealed partial class RecurringItemViewModel : ViewModelBase
     public decimal Amount => Series.AmountCents / 100m;
     public bool IsPositive => Amount > 0;
     public bool IsNegative => Amount < 0;
+
+    /// <summary>Typical amount the detectors found; <see cref="Amount"/> differs when the user set their own.</summary>
+    public long DetectedAmountCents { get; }
+    public decimal DetectedAmount => DetectedAmountCents / 100m;
+    public bool IsAmountOverridden { get; }
+    public string? AmountTip => IsAmountOverridden ? $"Amount set by you. Detected: {Math.Abs(DetectedAmount):C}" : null;
+
+    /// <summary>What the user types in the amount box: always positive, the sign comes from Bill/Income.</summary>
+    [ObservableProperty] private string _amountText;
+
+    public string AmountStatusText =>
+        !IsActive ? "This item has ended, so it isn't forecast and its amount can't be changed."
+        : IsAmountOverridden ? $"Forecast at {Math.Abs(Amount):C}, set by you. Detected typical amount: {Math.Abs(DetectedAmount):C}. Imported transactions are not changed."
+        : "Detected typical amount. Change it to forecast future occurrences at a different amount; imported transactions are not changed.";
     public decimal MonthlyEquivalent => Series.MonthlyEquivalent;
     public int Count => Series.Count;
     public DateOnly LastSeen => Series.LastSeen;

@@ -47,6 +47,30 @@ public class RecurringServiceTests
     }
 
     [Fact]
+    public async Task Amount_override_changes_future_occurrences_until_cleared()
+    {
+        var service = new RecurringService(History(), new FakePreferences());
+        var key = Assert.Single((await service.GetSnapshotAsync(AccountId, default)).Series).Series.Key;
+        var from = new DateOnly(2025, 1, 1);
+        var to = new DateOnly(2025, 12, 1);
+
+        await service.SetAmountOverrideAsync(AccountId, key, -120000, default);
+
+        var rent = Assert.Single((await service.GetSnapshotAsync(AccountId, default)).Series);
+        Assert.True(rent.IsAmountOverridden);
+        Assert.Equal(-120000, rent.Series.AmountCents);
+        Assert.Equal(-100000, rent.DetectedAmountCents);
+        Assert.Equal(-1200m, rent.Series.MonthlyEquivalent);
+        Assert.All(await service.ProjectAsync(AccountId, from, to, default), p => Assert.Equal(-120000, p.AmountCents));
+
+        await service.SetAmountOverrideAsync(AccountId, key, null, default);
+
+        rent = Assert.Single((await service.GetSnapshotAsync(AccountId, default)).Series);
+        Assert.False(rent.IsAmountOverridden);
+        Assert.All(await service.ProjectAsync(AccountId, from, to, default), p => Assert.Equal(-100000, p.AmountCents));
+    }
+
+    [Fact]
     public async Task Projection_is_capped_twelve_months_past_the_statements()
     {
         var service = new RecurringService(History(), new FakePreferences());
@@ -106,6 +130,17 @@ public class RecurringServiceTests
         public Task SetIncludedAsync(long accountId, string seriesKey, bool included, CancellationToken ct)
         {
             if (included) _excluded.Remove(seriesKey); else _excluded.Add(seriesKey);
+            return Task.CompletedTask;
+        }
+
+        private readonly Dictionary<string, long> _amounts = new(StringComparer.Ordinal);
+
+        public Task<IReadOnlyDictionary<string, long>> GetAmountOverridesAsync(long accountId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<string, long>>(new Dictionary<string, long>(_amounts));
+
+        public Task SetAmountOverrideAsync(long accountId, string seriesKey, long? amountCents, CancellationToken ct)
+        {
+            if (amountCents is { } a) _amounts[seriesKey] = a; else _amounts.Remove(seriesKey);
             return Task.CompletedTask;
         }
     }
