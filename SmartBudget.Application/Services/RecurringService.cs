@@ -5,10 +5,17 @@ using SmartBudget.Domain.Transactions;
 namespace SmartBudget.Application.Services;
 
 /// <summary>A detected series plus whether it will be used in the forecast.</summary>
+/// <param name="Series">The series as it is forecast: its amount is the user's override when one is set.</param>
 public sealed record RecurringSeriesStatus(RecurringSeries Series, bool IsActive, bool IsIncluded)
 {
     /// <summary>Projected only when still active and not excluded by the user.</summary>
     public bool IsForecast => IsActive && IsIncluded;
+
+    /// <summary>The typical amount the detectors found, before any override.</summary>
+    public long DetectedAmountCents { get; init; } = Series.AmountCents;
+
+    /// <summary>The user set the amount future occurrences are forecast at.</summary>
+    public bool IsAmountOverridden { get; init; }
 }
 
 /// <param name="DataHorizon">Date of the last imported transaction; forecasting starts the day after. Null for an empty account.</param>
@@ -42,12 +49,21 @@ public sealed class RecurringService(ITransactionRepository transactions, IRecur
             .ToArray();
 
         var excluded = await preferences.GetExcludedKeysAsync(accountId, ct);
+        var overrides = await preferences.GetAmountOverridesAsync(accountId, ct);
 
         var series = RecurringForecaster.Detect(history)
-            .Select(s => new RecurringSeriesStatus(
-                s,
-                RecurringForecaster.IsActive(s, horizon.Value),
-                !excluded.Contains(s.Key)))
+            .Select(s =>
+            {
+                var overridden = overrides.TryGetValue(s.Key, out var amount);
+                return new RecurringSeriesStatus(
+                    overridden ? s with { AmountCents = amount } : s,
+                    RecurringForecaster.IsActive(s, horizon.Value),
+                    !excluded.Contains(s.Key))
+                {
+                    DetectedAmountCents = s.AmountCents,
+                    IsAmountOverridden = overridden,
+                };
+            })
             .ToArray();
 
         return new RecurringSnapshot(accountId, horizon, series);
@@ -55,6 +71,13 @@ public sealed class RecurringService(ITransactionRepository transactions, IRecur
 
     public Task SetIncludedAsync(long accountId, string seriesKey, bool included, CancellationToken ct) =>
         preferences.SetIncludedAsync(accountId, seriesKey, included, ct);
+
+    /// <summary>
+    /// Forecast future occurrences of a series at <paramref name="amountCents"/> (signed: charges negative) instead of
+    /// the detected amount, or pass <c>null</c> to go back to the detected amount. Imported history is not changed.
+    /// </summary>
+    public Task SetAmountOverrideAsync(long accountId, string seriesKey, long? amountCents, CancellationToken ct) =>
+        preferences.SetAmountOverrideAsync(accountId, seriesKey, amountCents, ct);
 
     /// <summary>
     /// Projected rows for [<paramref name="startInclusive"/>, <paramref name="endExclusive"/>). Only dates after the

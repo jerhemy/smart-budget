@@ -12,6 +12,7 @@ public sealed class RecurringPreferencesRepository(SqliteConnectionFactory facto
             account_id   INTEGER NOT NULL,
             series_key   TEXT    NOT NULL,
             included     INTEGER NOT NULL DEFAULT 1,
+            amount_override_cents INTEGER NULL,
             updated_utc  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
             PRIMARY KEY (account_id, series_key),
             FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,
@@ -51,5 +52,30 @@ public sealed class RecurringPreferencesRepository(SqliteConnectionFactory facto
             """;
         using var conn = Open();
         await conn.ExecuteAsync(new CommandDefinition(sql, new { accountId, seriesKey, included = included ? 1 : 0 }, cancellationToken: ct));
+    }
+
+    public async Task<IReadOnlyDictionary<string, long>> GetAmountOverridesAsync(long accountId, CancellationToken ct)
+    {
+        const string sql = """
+            SELECT series_key AS Key, amount_override_cents AS AmountCents
+            FROM recurring_preferences
+            WHERE account_id = @accountId AND amount_override_cents IS NOT NULL;
+            """;
+        using var conn = Open();
+        var rows = await conn.QueryAsync<(string Key, long AmountCents)>(new CommandDefinition(sql, new { accountId }, cancellationToken: ct));
+        return rows.ToDictionary(r => r.Key, r => r.AmountCents, StringComparer.Ordinal);
+    }
+
+    public async Task SetAmountOverrideAsync(long accountId, string seriesKey, long? amountCents, CancellationToken ct)
+    {
+        const string sql = """
+            INSERT INTO recurring_preferences (account_id, series_key, amount_override_cents)
+            VALUES (@accountId, @seriesKey, @amountCents)
+            ON CONFLICT(account_id, series_key)
+            DO UPDATE SET amount_override_cents = excluded.amount_override_cents,
+                          updated_utc = strftime('%Y-%m-%dT%H:%M:%fZ','now');
+            """;
+        using var conn = Open();
+        await conn.ExecuteAsync(new CommandDefinition(sql, new { accountId, seriesKey, amountCents }, cancellationToken: ct));
     }
 }

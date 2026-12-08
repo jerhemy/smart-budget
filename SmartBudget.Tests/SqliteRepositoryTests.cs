@@ -218,4 +218,22 @@ public sealed class SqliteRepositoryTests : IDisposable
         await prefs.SetIncludedAsync(account.Id, "bill:netflix", included: true, default);
         Assert.Empty(await prefs.GetExcludedKeysAsync(account.Id, default));
     }
+
+    [Fact]
+    public async Task Recurring_amount_overrides_round_trip_independently_of_inclusion()
+    {
+        var account = await _accounts.CreateForImportAsync("Checking", "BANK|1|5|CHECKING", default);
+        var prefs = new RecurringPreferencesRepository(_factory);
+
+        Assert.Empty(await prefs.GetAmountOverridesAsync(account.Id, default));
+
+        await prefs.SetAmountOverrideAsync(account.Id, "bill:electric", -15499, default);
+        await prefs.SetIncludedAsync(account.Id, "bill:electric", included: false, default);
+        Assert.Equal(new Dictionary<string, long> { ["bill:electric"] = -15499 }, await prefs.GetAmountOverridesAsync(account.Id, default));
+        Assert.Equal(["bill:electric"], await prefs.GetExcludedKeysAsync(account.Id, default));
+
+        await prefs.SetAmountOverrideAsync(account.Id, "bill:electric", null, default);
+        Assert.Empty(await prefs.GetAmountOverridesAsync(account.Id, default));
+        Assert.Equal(["bill:electric"], await prefs.GetExcludedKeysAsync(account.Id, default));
+    }
 }

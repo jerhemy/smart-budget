@@ -27,6 +27,9 @@
         <Style Selector="TextBlock.ended">
             <Setter Property="Foreground" Value="#909090" />
         </Style>
+        <Style Selector="TextBlock.overridden">
+            <Setter Property="FontStyle" Value="Italic" />
+        </Style>
     </UserControl.Styles>
 
     <DockPanel Margin="24">
@@ -70,11 +73,29 @@
         <Border DockPanel.Dock="Bottom" Background="#F7F7F7" BorderBrush="#E0E0E0" BorderThickness="1"
                 CornerRadius="6" Padding="14,10" Margin="0,12,0,0" MaxHeight="260"
                 IsVisible="{Binding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <ScrollViewer>
-                <SelectableTextBlock Text="{Binding SelectedItem.Explanation, FallbackValue=''}"
-                                     FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12"
-                                     TextWrapping="Wrap" />
-            </ScrollViewer>
+            <DockPanel>
+                <!-- Forecast amount editor for the selected row -->
+                <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,10">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Forecast amount" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBox Text="{Binding SelectedItem.AmountText, FallbackValue=''}" Width="120"
+                                 IsEnabled="{Binding SelectedItem.IsActive, FallbackValue=False}">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding SaveAmountCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Classes="accent" Content="Save" Command="{Binding SaveAmountCommand}" />
+                        <Button Content="Use detected amount" Command="{Binding ResetAmountCommand}"
+                                IsVisible="{Binding SelectedItem.IsAmountOverridden, FallbackValue=False}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding AmountMessage}" Foreground="#505050" TextWrapping="Wrap" />
+                </StackPanel>
+                <ScrollViewer>
+                    <SelectableTextBlock Text="{Binding SelectedItem.Explanation, FallbackValue=''}"
+                                         FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12"
+                                         TextWrapping="Wrap" />
+                </ScrollViewer>
+            </DockPanel>
         </Border>
 
         <Border BorderBrush="#D2D2D2" BorderThickness="1" CornerRadius="6">
@@ -83,7 +104,7 @@
                     <TextBlock Classes="header" Grid.Column="1" Text="Name" />
                     <TextBlock Classes="header" Grid.Column="2" Text="Type" />
                     <TextBlock Classes="header" Grid.Column="3" Text="Schedule" />
-                    <TextBlock Classes="header" Grid.Column="4" Text="Typical" HorizontalAlignment="Right" />
+                    <TextBlock Classes="header" Grid.Column="4" Text="Amount" HorizontalAlignment="Right" />
                     <TextBlock Classes="header" Grid.Column="5" Text="Next" Margin="16,0,0,0" />
                     <TextBlock Classes="header" Grid.Column="6" Text="Seen" HorizontalAlignment="Right" />
                     <TextBlock Classes="header" Grid.Column="7" Text="Confidence" HorizontalAlignment="Right" />
@@ -103,6 +124,7 @@
                                            VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="4" Classes="money" HorizontalAlignment="Right" VerticalAlignment="Center"
                                            Classes.positive="{Binding IsPositive}" Classes.negative="{Binding IsNegative}"
+                                           Classes.overridden="{Binding IsAmountOverridden}" ToolTip.Tip="{Binding AmountTip}"
                                            Text="{Binding Amount, StringFormat='{}{0:C}'}" />
                                 <TextBlock Grid.Column="5" Text="{Binding NextDateText}" Margin="16,0,0,0" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="6" Text="{Binding Count}" HorizontalAlignment="Right" VerticalAlignment="Center" />
