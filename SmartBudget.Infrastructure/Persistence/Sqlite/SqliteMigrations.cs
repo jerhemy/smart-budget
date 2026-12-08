@@ -14,6 +14,7 @@ public static class SqliteMigrations
         (1, AddCategories),
         (2, AddBudgets),
         (3, AddInitialBalanceCategory),
+        (4, AddRecurringAmountOverride),
     ];
 
     public static int LatestVersion => Steps[^1].Version;
@@ -192,6 +193,10 @@ public static class SqliteMigrations
         ("TRANSFERS", "XFER_INTERNAL", "Transfers Between Accounts"),
         ("TRANSFERS", "XFER_INITIAL", "Initial Balance"),
     ];
+
+    /// <summary>The amount the user wants a recurring series forecast at, when it differs from the detected one.</summary>
+    private static void AddRecurringAmountOverride(IDbConnection conn, IDbTransaction tx) =>
+        AddColumnIfMissing(conn, tx, "recurring_preferences", "amount_override_cents", "INTEGER NULL");
 
     private static void AddColumnIfMissing(IDbConnection conn, IDbTransaction tx, string table, string column, string definition)
     {
