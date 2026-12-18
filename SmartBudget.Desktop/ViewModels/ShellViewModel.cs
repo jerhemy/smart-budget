@@ -18,14 +18,32 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
     private long? _lastAccountId;
 
     public ShellViewModel(IServiceProvider services, IAccountRepository accounts, IAppStateStore appState,
-        IDialogService dialogs, UpdateViewModel updates)
+        IDialogService dialogs, UpdateViewModel updates, WatchFolderViewModel watch)
     {
         _services = services;
         Updates = updates;
+        Watch = watch;
         _accounts = accounts;
         _dialogs = dialogs;
 
         appState.AccountsChanged += async (_, _) => await ReloadNavAsync();
+        watch.Imported += async () => await RefreshDashboardAsync();
+    }
+
+    public WatchFolderViewModel Watch { get; }
+
+    /// <summary>Shows a watch-folder import straight away when the dashboard is on screen.</summary>
+    private async Task RefreshDashboardAsync()
+    {
+        if (_currentKey != PageKey.Dashboard || CurrentPage is not { } page) return;
+        try
+        {
+            await page.OnNavigatedToAsync(new NavigationContext());
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Shell", "Dashboard refresh after watch-folder import failed", ex);
+        }
     }
 
     public ObservableCollection<NavEntryViewModel> NavEntries { get; } = [];

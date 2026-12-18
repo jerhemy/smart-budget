@@ -106,6 +106,14 @@ public class AccountRepository(SqliteConnectionFactory factory) : IAccountReposi
             new CommandDefinition(sql, new { accountName, externalKey }, cancellationToken: ct));
     }
 
+    public async Task<bool> RenameAsync(long accountId, string name, CancellationToken ct)
+    {
+        const string sql = "UPDATE accounts SET name = @name WHERE id = @accountId;";
+
+        using var conn = factory.CreateOpenConnection();
+        return await conn.ExecuteAsync(new CommandDefinition(sql, new { accountId, name }, cancellationToken: ct)) > 0;
+    }
+
     public async Task<int> CountTransactionsAsync(long accountId, CancellationToken ct)
     {
         const string sql = "SELECT COUNT(*) FROM transactions WHERE account_id = @accountId;";

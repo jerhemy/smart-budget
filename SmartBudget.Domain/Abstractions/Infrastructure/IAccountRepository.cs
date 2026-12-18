@@ -18,6 +18,10 @@ public interface IAccountRepository
 
     Task<Account> CreateForImportAsync(string accountName, string externalKey, CancellationToken ct);
 
+    /// <summary>Changes the account's display name. Imports still match it by its external key.</summary>
+    /// <returns>False if there was no such account.</returns>
+    Task<bool> RenameAsync(long accountId, string name, CancellationToken ct);
+
     Task<int> CountTransactionsAsync(long accountId, CancellationToken ct);
 
     /// <summary>Permanently deletes the account and every record that belongs to it.</summary>

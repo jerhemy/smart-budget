@@ -72,6 +72,19 @@ public sealed class SqliteRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_renamed_account_keeps_its_label_and_still_matches_its_statements()
+    {
+        const string key = "BANK|1|11|CHECKING";
+        var account = await _accounts.CreateForImportAsync("CHECKING - *****6789", key, default);
+
+        Assert.True(await _accounts.RenameAsync(account.Id, "Joint Checking", default));
+        Assert.False(await _accounts.RenameAsync(999, "Nobody", default));
+
+        var found = await _accounts.GetByExternalKeyAsync(key, default);
+        Assert.Equal((account.Id, "Joint Checking"), (found!.Id, found.Name));
+    }
+
+    [Fact]
     public async Task Deleting_a_missing_account_changes_nothing()
     {
         await _accounts.CreateForImportAsync("Checking", "BANK|1|9|CHECKING", default);

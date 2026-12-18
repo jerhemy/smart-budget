@@ -170,8 +170,13 @@
                                        Classes.positive="{Binding IsPeriodNetPositive}" Classes.negative="{Binding IsPeriodNetNegative}"
                                        Text="{Binding PeriodNet, StringFormat='{}{0:C}'}" />
                         </Grid>
-                        <TextBlock Grid.Row="3" Classes="onDark" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right"
-                                   Text="{Binding SavingsRateText}" />
+                        <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="onDark" FontSize="11.5" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Text="{Binding ExpectedIncomeText}"
+                                       ToolTip.Tip="{Binding ExpectedIncomeTip}" />
+                            <TextBlock Grid.Column="1" Classes="onDark" FontSize="12" FontWeight="Bold" Margin="12,0,0,0"
+                                       Text="{Binding SavingsRateText}" />
+                        </Grid>
                     </Grid>
                 </Border>
             </Grid>

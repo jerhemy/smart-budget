@@ -32,6 +32,10 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
     [ObservableProperty] private string _spendingChangeText = string.Empty;
     [ObservableProperty] private string _savingsRateText = string.Empty;
 
+    /// <summary>Recurring deposits still expected this month; empty when there are none.</summary>
+    [ObservableProperty] private string _expectedIncomeText = string.Empty;
+    [ObservableProperty] private string? _expectedIncomeTip;
+
     public bool IsPeriodNetPositive => PeriodNet > 0;
     public bool IsPeriodNetNegative => PeriodNet < 0;
 
@@ -128,6 +132,17 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
         SavingsRateText = s.ThisPeriod.SavingsRate is { } rate
             ? (rate >= 0 ? $"Kept {rate:P0} of income" : $"Overspent by {-rate:P0} of income")
             : "No income yet";
+
+        // Deposits still expected this month, and what they would do to the net.
+        var expected = s.ExpectedIncome;
+        ExpectedIncomeText = expected.TotalCents > 0
+            ? $"+ {Money(expected.TotalCents, "C0")} expected by {expected.Through.ToString("MMM d", c)}  →  net {Money(s.NetWithExpectedIncomeCents, "C0")}"
+            : string.Empty;
+        ExpectedIncomeTip = expected.TotalCents > 0
+            ? "Recurring deposits forecast for the rest of the month, not yet in your statements:\n" +
+              string.Join("\n", expected.Deposits.Select(d => $"{d.Date.ToString("MMM d", c)}  {d.Name}  {Money(d.AmountCents)}  ({d.AccountName})")) +
+              "\n\nThe net assumes no further spending. Manage these under Recurring Transactions."
+            : null;
         ReferenceNote = isCurrentMonth
             ? null
             : $"Your newest statement data is from {s.ReferenceDate:MMMM d, yyyy}, so monthly figures describe {s.ReferenceDate:MMMM yyyy}.";
