@@ -24,6 +24,8 @@ public class StatementImportService(
 
         var parser = factory();
         var statements = await parser.ParseAsync(filePath);
+        if (statements.Count == 0)
+            throw new FormatException("No account statements were found in the file.");
 
         var totalInserted = 0;
         var totalSkipped = 0;

@@ -24,8 +24,11 @@ public sealed record ImportPreviewRow(
 public sealed partial class ImportViewModel(
     IStatementImportService importService,
     IAppStateStore appState,
-    IDialogService dialogs) : PageViewModel
+    IDialogService dialogs,
+    WatchFolderViewModel watch) : PageViewModel
 {
+    public WatchFolderViewModel Watch => watch;
+
     public static readonly IReadOnlyList<string> AllowedExtensions = [".qfx", ".ofx"];
 
     private string? _pendingFilePath;
