@@ -153,8 +153,12 @@
                         <TextBlock Text="{Binding PeriodTitle}" Foreground="#EBFFFFFF" FontSize="14" FontWeight="Bold" />
                         <TextBlock Grid.Row="1" Text="{Binding PeriodSubtitle}" Foreground="#AAAFBE" FontSize="11.5"
                                    TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
-                        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,64" RowDefinitions="Auto,Auto,Auto" RowSpacing="4"
-                              VerticalAlignment="Center">
+                        <Grid Grid.Row="2" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2" VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" MinWidth="64" />
+                            </Grid.ColumnDefinitions>
                             <TextBlock Classes="onDark" Text="Income" />
                             <TextBlock Grid.Column="1" Classes="onDarkValue" FontWeight="SemiBold"
                                        Text="{Binding PeriodIncome, StringFormat='{}{0:C}'}" />
@@ -165,18 +169,27 @@
                                        Text="{Binding PeriodSpending, StringFormat='{}{0:C}'}" />
                             <TextBlock Grid.Row="1" Grid.Column="2" Classes="onDark" FontSize="11" HorizontalAlignment="Right"
                                        VerticalAlignment="Center" Text="{Binding SpendingChangeText}" />
-                            <TextBlock Grid.Row="2" Classes="onDark" Text="Net" FontWeight="Bold" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="onDarkValue" FontSize="22" FontWeight="Bold"
+                            <!-- Recurring deposits still due this month; the row collapses when there are none -->
+                            <TextBlock Grid.Row="2" Classes="onDark" Text="Expected" IsVisible="{Binding HasExpectedIncome}"
+                                       ToolTip.Tip="{Binding ExpectedIncomeTip}" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="onDarkValue" FontWeight="SemiBold"
+                                       Text="{Binding ExpectedIncomeText}" IsVisible="{Binding HasExpectedIncome}"
+                                       ToolTip.Tip="{Binding ExpectedIncomeTip}" />
+                            <TextBlock Grid.Row="2" Grid.Column="2" Classes="onDark" FontSize="11" HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" Text="{Binding ExpectedByText}"
+                                       IsVisible="{Binding HasExpectedIncome}" />
+                            <TextBlock Grid.Row="3" Classes="onDark" Text="Net" FontWeight="Bold" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Classes="onDarkValue" FontSize="20" FontWeight="Bold"
                                        Classes.positive="{Binding IsPeriodNetPositive}" Classes.negative="{Binding IsPeriodNetNegative}"
                                        Text="{Binding PeriodNet, StringFormat='{}{0:C}'}" />
+                            <!-- Where the net lands once the expected deposits arrive -->
+                            <TextBlock Grid.Row="3" Grid.Column="2" Classes="onDarkValue" FontSize="12" FontWeight="SemiBold"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"
+                                       Classes.positive="{Binding IsProjectedNetPositive}" Classes.negative="{Binding IsProjectedNetNegative}"
+                                       Text="{Binding ProjectedNetText}" ToolTip.Tip="{Binding ExpectedIncomeTip}" />
                         </Grid>
-                        <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="onDark" FontSize="11.5" VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" Text="{Binding ExpectedIncomeText}"
-                                       ToolTip.Tip="{Binding ExpectedIncomeTip}" />
-                            <TextBlock Grid.Column="1" Classes="onDark" FontSize="12" FontWeight="Bold" Margin="12,0,0,0"
-                                       Text="{Binding SavingsRateText}" />
-                        </Grid>
+                        <TextBlock Grid.Row="3" Classes="onDark" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right"
+                                   Text="{Binding SavingsRateText}" />
                     </Grid>
                 </Border>
             </Grid>

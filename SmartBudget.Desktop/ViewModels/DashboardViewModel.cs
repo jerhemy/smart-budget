@@ -33,8 +33,15 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
     [ObservableProperty] private string _savingsRateText = string.Empty;
 
     /// <summary>Recurring deposits still expected this month; empty when there are none.</summary>
+    [ObservableProperty] private bool _hasExpectedIncome;
     [ObservableProperty] private string _expectedIncomeText = string.Empty;
+    [ObservableProperty] private string _expectedByText = string.Empty;
     [ObservableProperty] private string? _expectedIncomeTip;
+
+    /// <summary>Net once the expected deposits arrive, shown beside the net so far.</summary>
+    [ObservableProperty] private string _projectedNetText = string.Empty;
+    [ObservableProperty] private bool _isProjectedNetPositive;
+    [ObservableProperty] private bool _isProjectedNetNegative;
 
     public bool IsPeriodNetPositive => PeriodNet > 0;
     public bool IsPeriodNetNegative => PeriodNet < 0;
@@ -135,13 +142,16 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
 
         // Deposits still expected this month, and what they would do to the net.
         var expected = s.ExpectedIncome;
-        ExpectedIncomeText = expected.TotalCents > 0
-            ? $"+ {Money(expected.TotalCents, "C0")} expected by {expected.Through.ToString("MMM d", c)}  →  net {Money(s.NetWithExpectedIncomeCents, "C0")}"
-            : string.Empty;
-        ExpectedIncomeTip = expected.TotalCents > 0
+        HasExpectedIncome = expected.TotalCents > 0;
+        ExpectedIncomeText = "+" + Money(expected.TotalCents);
+        ExpectedByText = $"by {expected.Through.ToString("MMM d", c)}";
+        ProjectedNetText = HasExpectedIncome ? $"→ {Money(s.NetWithExpectedIncomeCents, "C0")}" : string.Empty;
+        IsProjectedNetPositive = HasExpectedIncome && s.NetWithExpectedIncomeCents > 0;
+        IsProjectedNetNegative = HasExpectedIncome && s.NetWithExpectedIncomeCents < 0;
+        ExpectedIncomeTip = HasExpectedIncome
             ? "Recurring deposits forecast for the rest of the month, not yet in your statements:\n" +
               string.Join("\n", expected.Deposits.Select(d => $"{d.Date.ToString("MMM d", c)}  {d.Name}  {Money(d.AmountCents)}  ({d.AccountName})")) +
-              "\n\nThe net assumes no further spending. Manage these under Recurring Transactions."
+              $"\n\nThe arrow beside Net shows where the month lands ({Money(s.NetWithExpectedIncomeCents)}) if they arrive and nothing more is spent."
             : null;
         ReferenceNote = isCurrentMonth
             ? null

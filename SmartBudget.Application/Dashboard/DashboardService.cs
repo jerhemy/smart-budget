@@ -331,29 +331,18 @@ public sealed class DashboardService(
             }
             else
             {
-                // Biggest first, so the paychecks are named rather than a few cents of interest.
-                var deposits = expectedIncome!.Deposits.OrderByDescending(d => d.AmountCents).ThenBy(d => d.Date).ToArray();
-                var expected = $"{Money(expectedCents)} in expected deposits by {expectedIncome.Through:MMM d} " +
-                               $"({string.Join(", ", deposits.Take(3).Select(d => $"{d.Name} {d.Date:MMM d}"))}" +
-                               $"{(deposits.Length > 3 ? $", +{deposits.Length - 3} more" : "")})";
+                // Kept to one short line in whole dollars: the month card has the full figures and the deposit list.
+                string Whole(long cents) => (cents / 100m).ToString("C0", c);
                 var netWithExpected = thisPeriod.NetCents + expectedCents;
+                var detail = $"Net {Whole(thisPeriod.NetCents)} so far; +{Whole(expectedCents)} expected by {expectedIncome!.Through:MMM d} " +
+                             (thisPeriod.NetCents < 0 && netWithExpected < 0 ? "still leaves" : "brings") +
+                             $" the month {(netWithExpected < 0 ? "at" : "to")} {Whole(netWithExpected)}.";
 
-                if (thisPeriod.NetCents >= 0)
-                {
-                    list.Add(new Insight(InsightSeverity.Good, $"You kept {thisPeriod.SavingsRate:P0} of your income in {monthName}",
-                        $"Income {Money(thisPeriod.IncomeCents)}, spending {Money(thisPeriod.SpendingCents)}, net {Money(thisPeriod.NetCents)}. " +
-                        $"Another {expected} would make it {Money(netWithExpected)}."));
-                }
-                else if (netWithExpected >= 0)
-                {
-                    list.Add(new Insight(InsightSeverity.Info, $"Spending is ahead of income so far in {monthName}",
-                        $"{soFar} through {referenceDate:MMM d}. {expected} would bring the month to {Money(netWithExpected)}."));
-                }
-                else
-                {
-                    list.Add(new Insight(InsightSeverity.Warning, $"You're on track to spend more than you earn in {monthName}",
-                        $"{soFar} through {referenceDate:MMM d}. Even with {expected}, the month would end at {Money(netWithExpected)}."));
-                }
+                list.Add(thisPeriod.NetCents >= 0
+                    ? new Insight(InsightSeverity.Good, $"You kept {thisPeriod.SavingsRate:P0} of your income in {monthName}", detail)
+                    : netWithExpected >= 0
+                        ? new Insight(InsightSeverity.Info, $"Spending is ahead of income so far in {monthName}", detail)
+                        : new Insight(InsightSeverity.Warning, $"You're on track to spend more than you earn in {monthName}", detail));
             }
         }
 

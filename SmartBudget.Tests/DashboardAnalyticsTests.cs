@@ -181,15 +181,19 @@ public class DashboardAnalyticsTests
 
     [Theory]
     // Behind so far, but payday covers it: informational, not a warning.
-    [InlineData(100_000, 180_000, 150_000, InsightSeverity.Info, "Spending is ahead of income so far", "$700.00")]
+    [InlineData(100_000, 180_000, 150_000, InsightSeverity.Info, "Spending is ahead of income so far",
+        "Net -$800 so far; +$1,500 expected by Jun 30 brings the month to $700.")]
     // Behind even after the expected deposits.
-    [InlineData(100_000, 300_000, 150_000, InsightSeverity.Warning, "You're on track to spend more than you earn", "-$500.00")]
+    [InlineData(100_000, 300_000, 150_000, InsightSeverity.Warning, "You're on track to spend more than you earn",
+        "Net -$2,000 so far; +$1,500 expected by Jun 30 still leaves the month at -$500.")]
     // Already ahead: the good news, plus what is still coming.
-    [InlineData(200_000, 150_000, 150_000, InsightSeverity.Good, "You kept 25% of your income", "$2,000.00")]
+    [InlineData(200_000, 150_000, 150_000, InsightSeverity.Good, "You kept 25% of your income",
+        "Net $500 so far; +$1,500 expected by Jun 30 brings the month to $2,000.")]
     // Nothing expected: unchanged behaviour.
-    [InlineData(100_000, 180_000, 0, InsightSeverity.Warning, "You spent more than you earned", "-$800.00")]
+    [InlineData(100_000, 180_000, 0, InsightSeverity.Warning, "You spent more than you earned",
+        "Spending $1,800.00 vs income $1,000.00 (-$800.00).")]
     public void Earned_vs_spent_insight_counts_expected_deposits(
-        long income, long spending, long expectedCents, InsightSeverity severity, string title, string figure)
+        long income, long spending, long expectedCents, InsightSeverity severity, string title, string detail)
     {
         var expected = new ExpectedIncome(new DateOnly(2025, 6, 30), expectedCents == 0
             ? []
@@ -210,10 +214,6 @@ public class DashboardAnalyticsTests
         var insight = Assert.Single(insights);
         Assert.Equal(severity, insight.Severity);
         Assert.StartsWith(title, insight.Title);
-        Assert.Contains(figure, insight.Detail);
-        // The current figures are always still there.
-        Assert.Contains((income / 100m).ToString("C"), insight.Detail);
-        Assert.Contains((spending / 100m).ToString("C"), insight.Detail);
-        if (expectedCents > 0) Assert.Contains("ACME PAYROLL Jun 27", insight.Detail);
+        Assert.Equal(detail, insight.Detail);
     }
 }
