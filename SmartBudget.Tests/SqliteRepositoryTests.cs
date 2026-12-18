@@ -149,6 +149,48 @@ public sealed class SqliteRepositoryTests : IDisposable
         Assert.Contains(all, c => c.Code == "SAVE_SAVINGS" && c.Kind == Domain.Categories.CategoryKind.Transfer);
     }
 
+    [Fact]
+    public async Task Version_4_databases_gain_the_business_expense_group_and_keep_their_data()
+    {
+        var repo = new CategoryRepository(_factory);
+        var account = await _accounts.CreateForImportAsync("Checking", "BANK|1|12|CHECKING", default);
+        var groceries = (await repo.GetAllAsync(default)).Single(c => c.Code == "FOOD_GROCERIES").Id;
+        long transactionId;
+
+        using (var conn = _factory.CreateOpenConnection())
+        {
+            // Back to how a database looked before the Business group existed, with some of the user's data in it.
+            conn.Execute("""
+                DELETE FROM categories WHERE group_id = (SELECT id FROM category_groups WHERE code = 'BUSINESS');
+                DELETE FROM category_groups WHERE code = 'BUSINESS';
+                PRAGMA user_version = 4;
+                """);
+            transactionId = conn.ExecuteScalar<long>("""
+                INSERT INTO transactions (account_id, txn_date, description, amount_cents, category_id)
+                VALUES (@account, '2025-07-01', 'KROGER', -5000, @groceries) RETURNING id;
+                """, new { account = account.Id, groceries });
+
+            SqliteMigrations.Apply(conn);
+            SqliteMigrations.Apply(conn); // and nothing is duplicated by a second run
+
+            Assert.Equal(groceries, conn.ExecuteScalar<long>(
+                "SELECT category_id FROM transactions WHERE id = @transactionId;", new { transactionId }));
+        }
+
+        var all = await repo.GetAllAsync(default);
+        Assert.Equal(SqliteMigrations.SeedCategories.Length, all.Count);
+
+        var business = all.Where(c => c.GroupName == "Business").ToArray();
+        Assert.Equal(SqliteMigrations.SeedCategories.Count(c => c.Group == SqliteMigrations.BusinessGroup), business.Length);
+        Assert.All(business, c => Assert.Equal(Domain.Categories.CategoryKind.Expense, c.Kind));
+        Assert.Contains(business, c => c.Code == "BIZ_SUPPLIES" && c.Name == "Office Supplies & Equipment");
+
+        // Listed between Lifestyle and Transfers.
+        var groups = (await repo.GetGroupsAsync(default)).Select(g => g.Code).ToList();
+        Assert.Equal(groups.IndexOf("LIFESTYLE") + 1, groups.IndexOf("BUSINESS"));
+        Assert.Equal(groups.IndexOf("BUSINESS") + 1, groups.IndexOf("TRANSFERS"));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("initial balance")] // the user had already made their own

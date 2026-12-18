@@ -12,6 +12,10 @@ on:
       retention-days:
         type: number
         default: 7
+      upload-artifacts:
+        description: Keep the packages as workflow artifacts. A release needs them; a pull request check does not.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -51,6 +55,7 @@ jobs:
         run: ./build/package.ps1 -Version $env:VERSION -Runtime ($env:RIDS -split ' ')
 
       - uses: actions/upload-artifact@v7
+        if: inputs.upload-artifacts
         with:
           name: packages-${{ matrix.os }}
           path: dist/*
