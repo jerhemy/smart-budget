@@ -73,8 +73,14 @@
                     <Button DockPanel.Dock="Right" Content="Rename…" Command="{Binding RenameAccountCommand}"
                             Margin="12,0,12,0" VerticalAlignment="Center" HorizontalAlignment="Left"
                             ToolTip.Tip="Give this account your own label" />
-                    <TextBlock Classes="pageTitle" Text="{Binding AccountName}" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Classes="pageTitle" Text="{Binding AccountName}" TextTrimming="CharacterEllipsis" />
+                        <!-- The bank's label, once the account has been given another name -->
+                        <TextBlock Text="{Binding OriginalAccountName}" FontSize="12"
+                                   Foreground="{StaticResource MutedTextBrush}" TextTrimming="CharacterEllipsis"
+                                   IsVisible="{Binding OriginalAccountName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   ToolTip.Tip="The name this account was imported with" />
+                    </StackPanel>
                 </DockPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button Content="‹" Command="{Binding PreviousMonthCommand}" Width="36"
