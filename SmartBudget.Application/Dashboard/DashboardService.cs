@@ -331,10 +331,11 @@ public sealed class DashboardService(
             }
             else
             {
-                var deposits = expectedIncome!.Deposits;
+                // Biggest first, so the paychecks are named rather than a few cents of interest.
+                var deposits = expectedIncome!.Deposits.OrderByDescending(d => d.AmountCents).ThenBy(d => d.Date).ToArray();
                 var expected = $"{Money(expectedCents)} in expected deposits by {expectedIncome.Through:MMM d} " +
                                $"({string.Join(", ", deposits.Take(3).Select(d => $"{d.Name} {d.Date:MMM d}"))}" +
-                               $"{(deposits.Count > 3 ? $", +{deposits.Count - 3} more" : "")})";
+                               $"{(deposits.Length > 3 ? $", +{deposits.Length - 3} more" : "")})";
                 var netWithExpected = thisPeriod.NetCents + expectedCents;
 
                 if (thisPeriod.NetCents >= 0)
