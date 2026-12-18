@@ -85,6 +85,34 @@ public sealed class SqliteRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task The_original_name_of_an_account_survives_a_rename()
+    {
+        var original = Domain.Accounts.Account.ImportName("CHECKING", "123456789");
+        Assert.Equal("CHECKING - *****6789", original);
+        var created = await _accounts.CreateForImportAsync(original, "BANK|111|123456789|CHECKING", default);
+        Assert.Equal((original, false), (created.OriginalName, created.IsRenamed));
+
+        await _accounts.RenameAsync(created.Id, "Joint Checking", default);
+
+        // Every way of loading an account carries it.
+        var byId = await _accounts.GetByIdAsync(created.Id, default);
+        var listed = Assert.Single(await _accounts.GetAllAsync(default));
+        Assert.All(new[] { byId!, listed }, a => Assert.Equal(("Joint Checking", original, true), (a.Name, a.OriginalName, a.IsRenamed)));
+    }
+
+    [Theory]
+    [InlineData("CC||4111111111111111|CREDITCARD", "CREDITCARD - ************1111")]
+    [InlineData("BANK|111|789|SAVINGS", "SAVINGS - 789")] // short numbers aren't masked
+    [InlineData(null, null)]                              // not created by an import
+    [InlineData("garbage", null)]
+    public void Original_name_is_rebuilt_from_the_bank_identity(string? externalKey, string? expected)
+    {
+        var account = new Domain.Accounts.Account { Name = "Mine", CurrencyCode = "USD", ExternalKey = externalKey };
+        Assert.Equal(expected, account.OriginalName);
+        Assert.Equal(expected is not null, account.IsRenamed);
+    }
+
+    [Fact]
     public async Task Deleting_a_missing_account_changes_nothing()
     {
         await _accounts.CreateForImportAsync("Checking", "BANK|1|9|CHECKING", default);

@@ -1,6 +1,7 @@
 using SmartBudget.Application.Abstractions;
 using SmartBudget.Application.Parsers;
 using SmartBudget.Domain.Abstractions.Infrastructure;
+using SmartBudget.Domain.Accounts;
 using SmartBudget.Domain.Transactions;
 using SmartBudget.Infrastructure;
 
@@ -36,7 +37,7 @@ public class StatementImportService(
 
             if (account is null)
             {
-                var name = $"{stmt.AccountType} - {Mask(stmt.AccountId)}";
+                var name = Account.ImportName(stmt.AccountType, stmt.AccountId);
                 account = await accountRepository.CreateForImportAsync(name, stmt.ExternalAccountKey, CancellationToken.None);
             }
 
@@ -51,17 +52,5 @@ public class StatementImportService(
         }
 
         return new InsertImportedResult(totalInserted, totalSkipped);
-    }
-
-    private static string Mask(string? input)
-    {
-        if (string.IsNullOrEmpty(input))
-            return input ?? string.Empty;
-
-        const int keep = 4;
-        if (input.Length <= keep)
-            return input;
-
-        return new string('*', input.Length - keep) + input[^keep..];
     }
 }
