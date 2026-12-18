@@ -1,6 +1,6 @@
 # SmartBudget
 
-A desktop budgeting app built with [Avalonia](https://avaloniaui.net/) and .NET 10. Import bank
+A desktop budgeting app built with [Avalonia](https://avaloniaui.net/) and .NET 11. Import bank
 statements (OFX/QFX), categorize transactions, track budgets and see recurring bills and cash flow
 on a dashboard. Data is stored in a local SQLite database in a folder you choose on first run.
 
@@ -49,7 +49,7 @@ $env:SMARTBUDGET_UPDATE_SOURCE = (Resolve-Path artifacts/new).Path
 
 ## Building from source
 
-Needs the .NET 10 SDK.
+Needs the .NET 11 SDK.
 
 ```powershell
 dotnet build SmartBudget.slnx
