@@ -36,6 +36,9 @@ public sealed partial class TransactionsViewModel(
     public ObservableCollection<TransactionLineViewModel> DayTransactions { get; } = [];
 
     [ObservableProperty] private string _accountName = string.Empty;
+
+    /// <summary>The bank's label for a renamed account ("CHECKING - *****6789"); null when the name is still the original.</summary>
+    [ObservableProperty] private string? _originalAccountName;
     [ObservableProperty] private int _rowCount = 5;
 
     /// <summary>Shown above the grid when the month contains projected (forecast) days.</summary>
@@ -72,6 +75,7 @@ public sealed partial class TransactionsViewModel(
 
         var account = await accounts.GetByIdAsync(_accountId.Value, CancellationToken.None);
         AccountName = account?.Name ?? "Transactions";
+        OriginalAccountName = account is { IsRenamed: true } ? account.OriginalName : null;
 
         SelectedDay = null;
         if (context.Payload is FocusDate focus)
@@ -263,13 +267,23 @@ public sealed partial class TransactionsViewModel(
         {
             if (await accounts.GetByIdAsync(id, CancellationToken.None) is not { } account) return;
 
-            var name = (await dialogs.PromptAsync("Rename Account",
-                "Give this account your own label. Future statements for it still import into the same account.",
-                account.Name))?.Trim();
-            if (string.IsNullOrEmpty(name) || name == account.Name) return;
+            var original = account.OriginalName;
+            var entered = await dialogs.PromptAsync("Rename Account",
+                "Give this account your own label. Future statements for it still import into the same account." +
+                (original is null ? "" : $"\n\nOriginal name: {original}\nLeave the box empty to go back to it."),
+                account.Name);
+            if (entered is null) return; // cancelled
+
+            // An empty box means "back to the original"; with no original to go back to, it changes nothing.
+            var name = entered.Trim() is { Length: > 0 } typed ? typed : original;
+            if (name is null || name == account.Name) return;
 
             await accounts.RenameAsync(id, name, CancellationToken.None);
-            if (_accountId == id) AccountName = name;
+            if (_accountId == id)
+            {
+                AccountName = name;
+                OriginalAccountName = name == original ? null : original;
+            }
             appState.NotifyAccountsChanged();
         }
         catch (Exception ex)
