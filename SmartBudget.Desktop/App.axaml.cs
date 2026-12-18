@@ -76,6 +76,8 @@ public partial class App : Avalonia.Application
             t => AppLog.Error("App", "Shell initialization failed", t.Exception),
             TaskContinuationOptions.OnlyOnFaulted);
 
+        shell.Watch.Start();
+
         shell.Updates.Shutdown = () => desktop.Shutdown();
         _ = shell.Updates.RunAsync();
     }

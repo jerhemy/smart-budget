@@ -255,6 +255,31 @@ public sealed partial class TransactionsViewModel(
     }
 
     [RelayCommand]
+    private async Task RenameAccountAsync()
+    {
+        if (_accountId is not { } id) return;
+
+        try
+        {
+            if (await accounts.GetByIdAsync(id, CancellationToken.None) is not { } account) return;
+
+            var name = (await dialogs.PromptAsync("Rename Account",
+                "Give this account your own label. Future statements for it still import into the same account.",
+                account.Name))?.Trim();
+            if (string.IsNullOrEmpty(name) || name == account.Name) return;
+
+            await accounts.RenameAsync(id, name, CancellationToken.None);
+            if (_accountId == id) AccountName = name;
+            appState.NotifyAccountsChanged();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Transactions", "Caught exception", ex);
+            await dialogs.ShowErrorAsync("Error renaming account", ex.Message);
+        }
+    }
+
+    [RelayCommand]
     private async Task DeleteAccountAsync()
     {
         // Captured up front: this page is a singleton, so _accountId follows the side navigation.

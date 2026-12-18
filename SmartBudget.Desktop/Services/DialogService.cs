@@ -16,6 +16,9 @@ public interface IDialogService
     /// <summary>For actions that can't be undone: Enter and Esc both cancel.</summary>
     Task<bool> ConfirmDestructiveAsync(string title, string message, string actionText);
     Task ShowErrorAsync(string title, string message);
+
+    /// <summary>Asks for a line of text. Returns null when cancelled.</summary>
+    Task<string?> PromptAsync(string title, string message, string initialValue);
     Task<string?> PickFolderAsync(string title, string? startPath);
     Task<string?> PickFileAsync(string title, string fileTypeName, IReadOnlyList<string> patterns);
 }
@@ -62,6 +65,56 @@ public sealed class DialogService(IClassicDesktopStyleApplicationLifetime deskto
             return;
         }
         await new MessageWindow(title, message, "OK", null).ShowDialog<bool>(owner);
+    }
+
+    public async Task<string?> PromptAsync(string title, string message, string initialValue)
+    {
+        if (Owner is not { } owner) return null;
+        return await new PromptWindow(title, message, initialValue).ShowDialog<string?>(owner);
+    }
+
+    private sealed class PromptWindow : Window
+    {
+        public PromptWindow(string title, string message, string initialValue)
+        {
+            Title = title;
+            Width = 440;
+            SizeToContent = SizeToContent.Height;
+            CanResize = false;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+
+            var input = new TextBox { Text = initialValue, MaxLength = 80 };
+            var ok = new Button { Content = "Save", IsDefault = true, MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
+            ok.Classes.Add("accent");
+            ok.Click += (_, _) => Close(input.Text);
+            var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
+            cancel.Click += (_, _) => Close(null);
+
+            Opened += (_, _) =>
+            {
+                input.Focus();
+                input.SelectAll();
+            };
+
+            Content = new StackPanel
+            {
+                Margin = new Avalonia.Thickness(24, 20),
+                Spacing = 12,
+                Children =
+                {
+                    new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                    input,
+                    new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        HorizontalAlignment = HorizontalAlignment.Right,
+                        Spacing = 8,
+                        Margin = new Avalonia.Thickness(0, 8, 0, 0),
+                        Children = { ok, cancel },
+                    },
+                },
+            };
+        }
     }
 
     public async Task<string?> PickFolderAsync(string title, string? startPath)

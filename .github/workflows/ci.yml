@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+    # "edited" re-runs the checks when the title changes: it is linted below, and a re-run of an
+    # older run would still see the old title.
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 permissions:

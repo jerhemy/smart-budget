@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+        xmlns:app="clr-namespace:SmartBudget.Application.Services;assembly=SmartBudget.Application"
         x:Class="SmartBudget.Desktop.Views.MainWindow"
         x:DataType="vm:ShellViewModel"
         Title="SmartBudget"
@@ -95,6 +96,39 @@
             </DockPanel>
         </Border>
 
-        <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" />
+        <DockPanel Grid.Column="1">
+            <!-- Watch-folder alerts, shown above whatever page is open -->
+            <Border DockPanel.Dock="Top" IsVisible="{Binding Watch.ShowBanner}"
+                    Background="#FFF4CE" BorderBrush="#E5C365" BorderThickness="0,0,0,1" Padding="24,12">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Dismiss" VerticalAlignment="Top" Margin="16,0,0,0"
+                            Command="{Binding Watch.DismissCommand}" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding Watch.Notice}" TextWrapping="Wrap"
+                                   IsVisible="{Binding Watch.HasNotice}" />
+                        <TextBlock Text="{Binding Watch.FolderError}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   IsVisible="{Binding Watch.HasFolderError}" />
+                        <StackPanel Spacing="4" IsVisible="{Binding Watch.HasProblems}">
+                            <TextBlock Text="{Binding Watch.ProblemsTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <ScrollViewer MaxHeight="110">
+                                <ItemsControl ItemsSource="{Binding Watch.Problems}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="app:WatchedFileProblem">
+                                            <TextBlock TextWrapping="Wrap" ToolTip.Tip="{Binding FilePath}">
+                                                <Run Text="{Binding FileName}" FontWeight="SemiBold" />
+                                                <Run Text=" — " />
+                                                <Run Text="{Binding Message}" />
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <ContentControl Content="{Binding CurrentPage}" />
+        </DockPanel>
     </Grid>
 </Window>
