@@ -47,3 +47,6 @@ jobs:
     with:
       version: 0.0.1-ci.${{ github.run_number }}
       retention-days: 3
+      # Every pull request run would otherwise store about 550 MB of packages, which fills the account's
+      # artifact storage within a few pushes. Packaging is still checked; run the workflow by hand to get the files.
+      upload-artifacts: ${{ github.event_name == 'workflow_dispatch' }}
