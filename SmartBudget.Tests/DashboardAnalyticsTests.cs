@@ -1,4 +1,5 @@
 using SmartBudget.Application.Dashboard;
+using SmartBudget.Application.Recurring;
 using SmartBudget.Application.Services;
 
 namespace SmartBudget.Tests;
@@ -117,5 +118,102 @@ public class DashboardAnalyticsTests
         Assert.Contains(insights, i => i.Title.StartsWith("You spent more than you earned"));
         Assert.DoesNotContain(insights, i => i.Title.StartsWith("Checking")); // fresh statements aren't flagged
         Assert.Equal(insights.OrderBy(i => i.Severity), insights);
+    }
+
+    // ---- Expected deposits for the rest of the month ----
+
+    private static readonly DateOnly Horizon = new(2025, 6, 18);
+
+    /// <summary>A monthly deposit last seen May 27, due on the 27th; statements run through June 18.</summary>
+    private static RecurringSeriesStatus Monthly(string name, long cents, RecurringKind kind = RecurringKind.Income,
+        long[]? ids = null, bool included = true) =>
+        new(new RecurringSeries($"k:{name}", name, kind, RecurringCadence.Monthly, cents, 0.9, 6,
+                new DateOnly(2024, 12, 27), new DateOnly(2025, 5, 27), [27], ids ?? [], ""),
+            IsActive: true, IsIncluded: included);
+
+    private static (string, RecurringSnapshot)[] Recurring(params RecurringSeriesStatus[] series) =>
+        [("Checking", new RecurringSnapshot(1, Horizon, series))];
+
+    [Fact]
+    public void Expected_income_is_the_recurring_deposits_still_due_this_month()
+    {
+        var june = new DateOnly(2025, 6, 1);
+        var biweekly = new RecurringSeriesStatus(
+            new RecurringSeries("k:pay", "ACME PAYROLL", RecurringKind.Income, RecurringCadence.Biweekly, 150_000, 0.9, 12,
+                new DateOnly(2025, 1, 3), new DateOnly(2025, 6, 13), [], [], ""),
+            IsActive: true, IsIncluded: true);
+
+        var expected = DashboardService.BuildExpectedIncome([], Recurring(
+            biweekly,                                              // Jun 27 (Jun 13 is already in the statements)
+            Monthly("PENSION", 80_000),                            // Jun 27
+            Monthly("RENT", -120_000, RecurringKind.Bill),         // a bill, not income
+            Monthly("OLD JOB", 90_000, included: false)), june);   // excluded from the forecast by the user
+
+        Assert.Equal(new DateOnly(2025, 6, 30), expected.Through);
+        Assert.Equal([("ACME PAYROLL", new DateOnly(2025, 6, 27)), ("PENSION", new DateOnly(2025, 6, 27))],
+            expected.Deposits.Select(d => (d.Name, d.Date)));
+        Assert.Equal(230_000, expected.TotalCents);
+
+        // Nothing is expected for a month the statements already cover.
+        Assert.Empty(DashboardService.BuildExpectedIncome([], Recurring(biweekly), new DateOnly(2025, 5, 1)).Deposits);
+    }
+
+    [Fact]
+    public void A_recurring_deposit_that_is_really_a_transfer_is_not_expected_income()
+    {
+        // The same $500 leaves Savings and lands in Checking every month: matched as transfers, so not income.
+        var txns = new List<LedgerTxn>();
+        var ids = new List<long>();
+        foreach (var m in new[] { 3, 4, 5 })
+        {
+            txns.Add(T(2, new DateOnly(2025, m, 27), "TRANSFER TO CHECKING", -500m));
+            var deposit = T(1, new DateOnly(2025, m, 27), "TRANSFER FROM SAVINGS", 500m);
+            txns.Add(deposit);
+            ids.Add(deposit.Id);
+        }
+        var marked = LedgerAnalytics.MarkTransfers(txns);
+
+        var expected = DashboardService.BuildExpectedIncome(
+            marked, Recurring(Monthly("TRANSFER FROM SAVINGS", 50_000, ids: [.. ids])), new DateOnly(2025, 6, 1));
+
+        Assert.Empty(expected.Deposits);
+    }
+
+    [Theory]
+    // Behind so far, but payday covers it: informational, not a warning.
+    [InlineData(100_000, 180_000, 150_000, InsightSeverity.Info, "Spending is ahead of income so far", "$700.00")]
+    // Behind even after the expected deposits.
+    [InlineData(100_000, 300_000, 150_000, InsightSeverity.Warning, "You're on track to spend more than you earn", "-$500.00")]
+    // Already ahead: the good news, plus what is still coming.
+    [InlineData(200_000, 150_000, 150_000, InsightSeverity.Good, "You kept 25% of your income", "$2,000.00")]
+    // Nothing expected: unchanged behaviour.
+    [InlineData(100_000, 180_000, 0, InsightSeverity.Warning, "You spent more than you earned", "-$800.00")]
+    public void Earned_vs_spent_insight_counts_expected_deposits(
+        long income, long spending, long expectedCents, InsightSeverity severity, string title, string figure)
+    {
+        var expected = new ExpectedIncome(new DateOnly(2025, 6, 30), expectedCents == 0
+            ? []
+            : [new UpcomingItem(new DateOnly(2025, 6, 27), "ACME PAYROLL", 1, "Checking", expectedCents, RecurringCadence.Biweekly)]);
+
+        var insights = DashboardService.BuildInsights(
+            today: new DateOnly(2025, 6, 20),
+            referenceDate: Horizon,
+            accounts: [],
+            new ForecastSummary(new long[91], 0, null),
+            thisPeriod: new PeriodSummary(new(2025, 6, 1), Horizon, income, spending),
+            prevPeriod: new PeriodSummary(new(2025, 5, 1), new(2025, 5, 18), 0, 0),
+            averageSpendingCents: 0,
+            ledger: [],
+            recurringByAccount: [],
+            expectedIncome: expected);
+
+        var insight = Assert.Single(insights);
+        Assert.Equal(severity, insight.Severity);
+        Assert.StartsWith(title, insight.Title);
+        Assert.Contains(figure, insight.Detail);
+        // The current figures are always still there.
+        Assert.Contains((income / 100m).ToString("C"), insight.Detail);
+        Assert.Contains((spending / 100m).ToString("C"), insight.Detail);
+        if (expectedCents > 0) Assert.Contains("ACME PAYROLL Jun 27", insight.Detail);
     }
 }

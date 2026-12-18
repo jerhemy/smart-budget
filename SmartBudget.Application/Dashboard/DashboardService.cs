@@ -19,6 +19,15 @@ public sealed record AccountOverview(
 
 public sealed record UpcomingItem(DateOnly Date, string Name, long AccountId, string AccountName, long AmountCents, RecurringCadence Cadence);
 
+/// <summary>Recurring deposits (pay, benefits…) forecast for the rest of the reference month, not yet in any statement.</summary>
+/// <param name="Through">Last day of the month the deposits are expected in.</param>
+public sealed record ExpectedIncome(DateOnly Through, IReadOnlyList<UpcomingItem> Deposits)
+{
+    public static ExpectedIncome None(DateOnly through) => new(through, []);
+
+    public long TotalCents => Deposits.Sum(d => d.AmountCents);
+}
+
 /// <param name="DailyCents">Projected combined balance; index 0 is today.</param>
 public sealed record ForecastSummary(IReadOnlyList<long> DailyCents, int RecurringCount, DateOnly? OldestStatementDate);
 
@@ -40,8 +49,12 @@ public sealed record DashboardSnapshot(
     IReadOnlyList<UpcomingItem> Upcoming,
     IReadOnlyList<LedgerTxn> Recent,
     IReadOnlyList<Insight> Insights,
-    int TransfersExcluded)
+    int TransfersExcluded,
+    ExpectedIncome ExpectedIncome)
 {
+    /// <summary>Net for the reference month if the expected deposits arrive and nothing more is spent.</summary>
+    public long NetWithExpectedIncomeCents => ThisPeriod.NetCents + ExpectedIncome.TotalCents;
+
     /// <summary>The month the "this month" figures describe (latest month with statement data).</summary>
     public DateOnly ReferenceMonth => new(ReferenceDate.Year, ReferenceDate.Month, 1);
 }
@@ -150,8 +163,10 @@ public sealed class DashboardService(
         var uncategorized = marked.Count(t => t.Date >= refMonth && t.Date <= referenceDate
                                               && t.Category is null && (t.IsIncome || t.IsSpending));
 
+        var expectedIncome = BuildExpectedIncome(marked, snapshots, refMonth);
+
         var insights = BuildInsights(today, referenceDate, overviews, forecast, thisPeriod, prevPeriod,
-            averageSpending, marked, snapshots, uncategorized, budget);
+            averageSpending, marked, snapshots, uncategorized, budget, expectedIncome);
 
         return new DashboardSnapshot(
             today, referenceDate, totalBalance, history, forecast, overviews,
@@ -162,7 +177,39 @@ public sealed class DashboardService(
             uncategorized,
             budget,
             upcoming, recent, insights,
-            marked.Count(t => t.IsTransfer));
+            marked.Count(t => t.IsTransfer),
+            expectedIncome);
+    }
+
+    /// <summary>
+    /// Recurring deposits forecast between each account's last statement and the end of <paramref name="month"/>.
+    /// Projection starts after an account's statements end, so nothing already imported is counted twice.
+    /// A recurring deposit that the ledger treats as a transfer (or otherwise not as income) is left out,
+    /// so this adds up with the income figure it is shown beside.
+    /// </summary>
+    public static ExpectedIncome BuildExpectedIncome(
+        IReadOnlyList<LedgerTxn> ledger,
+        IReadOnlyList<(string AccountName, RecurringSnapshot Snapshot)> recurringByAccount,
+        DateOnly month)
+    {
+        month = new DateOnly(month.Year, month.Month, 1);
+        var nextMonth = month.AddMonths(1);
+        var countsAsIncome = ledger.ToDictionary(t => t.Id, t => t.IsIncome);
+
+        bool IsIncomeSeries(RecurringSeries series)
+        {
+            var known = series.TransactionIds.Where(countsAsIncome.ContainsKey).ToArray();
+            return known.Length == 0 || known.Count(id => countsAsIncome[id]) * 2 > known.Length;
+        }
+
+        var deposits = recurringByAccount
+            .SelectMany(r => RecurringService.ProjectOccurrences(r.Snapshot, month, nextMonth)
+                .Where(o => o.Series.Kind == RecurringKind.Income && o.AmountCents > 0 && IsIncomeSeries(o.Series))
+                .Select(o => new UpcomingItem(o.Date, o.Series.Name, r.Snapshot.AccountId, r.AccountName, o.AmountCents, o.Series.Cadence)))
+            .OrderBy(d => d.Date).ThenByDescending(d => d.AmountCents)
+            .ToArray();
+
+        return new ExpectedIncome(nextMonth.AddDays(-1), deposits);
     }
 
     private async Task<ForecastSummary> BuildForecastAsync(
@@ -211,7 +258,8 @@ public sealed class DashboardService(
         IReadOnlyList<LedgerTxn> ledger,
         IReadOnlyList<(string AccountName, RecurringSnapshot Snapshot)> recurringByAccount,
         int uncategorizedCount = 0,
-        BudgetMonth? budget = null)
+        BudgetMonth? budget = null,
+        ExpectedIncome? expectedIncome = null)
     {
         var c = CultureInfo.CurrentCulture;
         string Money(long cents) => (cents / 100m).ToString("C", c);
@@ -268,13 +316,44 @@ public sealed class DashboardService(
         }
 
         // 4. Earned vs spent
+        //    Deposits still expected this month are added to the picture: being behind before payday isn't a problem.
         if (thisPeriod.IncomeCents > 0 || thisPeriod.SpendingCents > 0)
         {
-            list.Add(thisPeriod.NetCents < 0
-                ? new Insight(InsightSeverity.Warning, $"You spent more than you earned in {monthName}",
-                    $"Spending {Money(thisPeriod.SpendingCents)} vs income {Money(thisPeriod.IncomeCents)} ({Money(thisPeriod.NetCents)}).")
-                : new Insight(InsightSeverity.Good, $"You kept {thisPeriod.SavingsRate:P0} of your income in {monthName}",
-                    $"Income {Money(thisPeriod.IncomeCents)}, spending {Money(thisPeriod.SpendingCents)}, net {Money(thisPeriod.NetCents)}."));
+            var soFar = $"Spending {Money(thisPeriod.SpendingCents)} vs income {Money(thisPeriod.IncomeCents)} ({Money(thisPeriod.NetCents)})";
+            var expectedCents = expectedIncome?.TotalCents ?? 0;
+
+            if (expectedCents <= 0)
+            {
+                list.Add(thisPeriod.NetCents < 0
+                    ? new Insight(InsightSeverity.Warning, $"You spent more than you earned in {monthName}", soFar + ".")
+                    : new Insight(InsightSeverity.Good, $"You kept {thisPeriod.SavingsRate:P0} of your income in {monthName}",
+                        $"Income {Money(thisPeriod.IncomeCents)}, spending {Money(thisPeriod.SpendingCents)}, net {Money(thisPeriod.NetCents)}."));
+            }
+            else
+            {
+                var deposits = expectedIncome!.Deposits;
+                var expected = $"{Money(expectedCents)} in expected deposits by {expectedIncome.Through:MMM d} " +
+                               $"({string.Join(", ", deposits.Take(3).Select(d => $"{d.Name} {d.Date:MMM d}"))}" +
+                               $"{(deposits.Count > 3 ? $", +{deposits.Count - 3} more" : "")})";
+                var netWithExpected = thisPeriod.NetCents + expectedCents;
+
+                if (thisPeriod.NetCents >= 0)
+                {
+                    list.Add(new Insight(InsightSeverity.Good, $"You kept {thisPeriod.SavingsRate:P0} of your income in {monthName}",
+                        $"Income {Money(thisPeriod.IncomeCents)}, spending {Money(thisPeriod.SpendingCents)}, net {Money(thisPeriod.NetCents)}. " +
+                        $"Another {expected} would make it {Money(netWithExpected)}."));
+                }
+                else if (netWithExpected >= 0)
+                {
+                    list.Add(new Insight(InsightSeverity.Info, $"Spending is ahead of income so far in {monthName}",
+                        $"{soFar} through {referenceDate:MMM d}. {expected} would bring the month to {Money(netWithExpected)}."));
+                }
+                else
+                {
+                    list.Add(new Insight(InsightSeverity.Warning, $"You're on track to spend more than you earn in {monthName}",
+                        $"{soFar} through {referenceDate:MMM d}. Even with {expected}, the month would end at {Money(netWithExpected)}."));
+                }
+            }
         }
 
         // 5. Unusually large one-off charges this month (not recurring, not transfers)
