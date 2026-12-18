@@ -15,6 +15,7 @@ public static class SqliteMigrations
         (2, AddBudgets),
         (3, AddInitialBalanceCategory),
         (4, AddRecurringAmountOverride),
+        (5, AddBusinessCategories),
     ];
 
     public static int LatestVersion => Steps[^1].Version;
@@ -192,7 +193,47 @@ public static class SqliteMigrations
 
         ("TRANSFERS", "XFER_INTERNAL", "Transfers Between Accounts"),
         ("TRANSFERS", "XFER_INITIAL", "Initial Balance"),
+
+        // Added in v5. No built-in keyword rules point here: whether a purchase is personal or business
+        // depends on the person, so these are assigned by hand or with a merchant rule.
+        (BusinessGroup, "BIZ_SUPPLIES", "Office Supplies & Equipment"),
+        (BusinessGroup, "BIZ_SOFTWARE", "Software & Subscriptions"),
+        (BusinessGroup, "BIZ_ADVERTISING", "Advertising & Marketing"),
+        (BusinessGroup, "BIZ_TRAVEL", "Business Travel"),
+        (BusinessGroup, "BIZ_MEALS", "Business Meals"),
+        (BusinessGroup, "BIZ_VEHICLE", "Vehicle & Mileage"),
+        (BusinessGroup, "BIZ_SERVICES", "Professional Services"),
+        (BusinessGroup, "BIZ_CONTRACTORS", "Contractors & Payroll"),
+        (BusinessGroup, "BIZ_INSURANCE", "Business Insurance"),
+        (BusinessGroup, "BIZ_RENT", "Rent & Utilities"),
+        (BusinessGroup, "BIZ_SHIPPING", "Shipping & Postage"),
+        (BusinessGroup, "BIZ_TAXES", "Taxes & Licenses"),
+        (BusinessGroup, "BIZ_FEES", "Bank & Processing Fees"),
+        (BusinessGroup, "BIZ_EDUCATION", "Training & Education"),
+        (BusinessGroup, "BIZ_OTHER", "Other Business Expenses"),
     ];
+
+    // ---------------- v5: "Business" expense group ----------------
+
+    public const string BusinessGroup = "BUSINESS";
+
+    private static void AddBusinessCategories(IDbConnection conn, IDbTransaction tx)
+    {
+        // An expense group (the default kind), listed after Lifestyle (80) and before Transfers (90).
+        conn.Execute("""
+            INSERT OR IGNORE INTO category_groups (code, name, sort_order, is_system)
+            VALUES (@BusinessGroup, 'Business', 85, 1);
+            """, new { BusinessGroup }, tx);
+
+        var sort = 500;
+        foreach (var (_, code, name) in SeedCategories.Where(c => c.Group == BusinessGroup))
+        {
+            conn.Execute("""
+                INSERT OR IGNORE INTO categories (group_id, code, name, sort_order)
+                SELECT id, @code, @name, @sort FROM category_groups WHERE code = @BusinessGroup;
+                """, new { BusinessGroup, code, name, sort = sort += 10 }, tx);
+        }
+    }
 
     /// <summary>The amount the user wants a recurring series forecast at, when it differs from the detected one.</summary>
     private static void AddRecurringAmountOverride(IDbConnection conn, IDbTransaction tx) =>
