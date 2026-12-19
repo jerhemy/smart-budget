@@ -20,6 +20,9 @@ public sealed record AccountOverview(
     /// <summary>A credit card or line of credit: the balance is what is owed.</summary>
     public bool IsCreditCard { get; init; }
 
+    /// <summary>A card with no preset limit, so it has no utilization.</summary>
+    public bool IsChargeCard { get; init; }
+
     /// <summary>The card's credit limit, when the user has set one.</summary>
     public long? CreditLimitCents { get; init; }
 
@@ -38,7 +41,7 @@ public sealed record ExpectedIncome(DateOnly Through, IReadOnlyList<UpcomingItem
     public long TotalCents => Deposits.Sum(d => d.AmountCents);
 }
 
-/// <param name="DailyCents">Projected combined balance; index 0 is today.</param>
+/// <param name="DailyCents">Projected balance of the bank accounts together; index 0 is today.</param>
 public sealed record ForecastSummary(IReadOnlyList<long> DailyCents, int RecurringCount, DateOnly? OldestStatementDate);
 
 public sealed record DashboardSnapshot(
@@ -91,13 +94,22 @@ public sealed class DashboardService(
         // ---- Combined balance + history: balance at the start of each of the last 12 months, then today ----
         // (The WinForms dashboard filled this array newest-first and then overwrote the last point with
         // today's balance, so the sparkline ran backwards and its "this month" delta used the wrong month.)
-        var openingTotal = all.Sum(a => a.OpeningBalanceCents);
-        var totalBalance = openingTotal + await transactions.GetTotal(tomorrow, ct);
         var currentMonth = new DateOnly(today.Year, today.Month, 1);
+
+        // The headline balance is money held: bank accounts only. What is owed on cards is a debt, shown on its own.
+        var banks = all.Where(a => !a.IsCreditCard).ToArray();
+        async Task<long> CashBefore(DateOnly date)
+        {
+            var sum = banks.Sum(a => a.OpeningBalanceCents);
+            foreach (var a in banks) sum += await transactions.GetSumBeforeDateAsync(a.Id, date, ct);
+            return sum;
+        }
+
+        var cashBalance = await CashBefore(tomorrow);
         var history = new long[13];
         for (var i = 0; i < 12; i++)
-            history[i] = openingTotal + await transactions.GetTotal(currentMonth.AddMonths(i - 11), ct);
-        history[12] = totalBalance;
+            history[i] = await CashBefore(currentMonth.AddMonths(i - 11));
+        history[12] = cashBalance;
 
         // ---- Per account: statements horizon, recurring snapshot, balances ----
         var horizons = new Dictionary<long, DateOnly?>();
@@ -140,6 +152,7 @@ public sealed class DashboardService(
             overviews.Add(new AccountOverview(a.Id, a.Name, balance, change30, horizons[a.Id], points)
             {
                 IsCreditCard = a.IsCreditCard,
+                IsChargeCard = a.IsChargeCard,
                 CreditLimitCents = a.EffectiveCreditLimitCents,
             });
 
@@ -179,7 +192,12 @@ public sealed class DashboardService(
             .Average();
 
         // ---- Forecast, upcoming ----
-        var forecast = await BuildForecastAsync(all.Select(a => a.Id).ToArray(), snapshots, today, totalBalance, ct);
+        // The projection follows the headline balance: bank accounts only, so card debt is never netted into it.
+        var held = all.Select((a, i) => (Account: a, Index: i)).Where(x => !x.Account.IsCreditCard).ToArray();
+        var forecast = await BuildForecastAsync(
+            held.Select(x => x.Account.Id).ToArray(),
+            held.Select(x => snapshots[x.Index]).ToList(),
+            today, cashBalance, ct);
 
         var upcoming = all.Zip(snapshots)
             // Each occurrence carries its own series: two series can share a name (two payments to one payee).
@@ -200,25 +218,14 @@ public sealed class DashboardService(
 
         var expectedIncome = BuildExpectedIncome(marked, snapshots, refMonth);
 
-        // An overdraft is cash running out. Money owed on a card must not set that warning off, so with cards
-        // present it is judged on the bank accounts alone.
-        ForecastSummary? cashForecast = null;
-        if (all.Any(a => a.IsCreditCard))
-        {
-            var banks = all.Select((a, i) => (Account: a, Index: i)).Where(x => !x.Account.IsCreditCard).ToArray();
-            cashForecast = await BuildForecastAsync(
-                banks.Select(x => x.Account.Id).ToArray(),
-                banks.Select(x => snapshots[x.Index]).ToList(),
-                today,
-                overviews.Where(o => !o.IsCreditCard).Sum(o => o.BalanceCents),
-                ct);
-        }
+        // With cards present the overdraft warning says it is about the bank accounts.
+        var cashForecast = all.Any(a => a.IsCreditCard) ? forecast : null;
 
         var insights = BuildInsights(today, referenceDate, overviews, forecast, thisPeriod, prevPeriod,
             averageSpending, marked, snapshots, uncategorized, budget, expectedIncome, cashForecast);
 
         return new DashboardSnapshot(
-            today, referenceDate, totalBalance, history, forecast, overviews,
+            today, referenceDate, cashBalance, history, forecast, overviews,
             thisPeriod, prevPeriod, averageSpending,
             LedgerAnalytics.MonthlyCashFlow(marked, refMonth, CashFlowMonths),
             LedgerAnalytics.TopMerchants(marked, refMonth, referenceDate, prevMonth, SameDays(prevMonth)),

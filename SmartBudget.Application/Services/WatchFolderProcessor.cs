@@ -1,3 +1,4 @@
+using System.Globalization;
 using SmartBudget.Application.Abstractions;
 
 namespace SmartBudget.Application.Services;
@@ -28,7 +29,8 @@ public sealed record WatchFolderScan(
 /// "Processed" subfolder or deleted; one that does not is left exactly where it is and reported.
 /// Keeps state between scans so a bad file is tried once, not on every scan.
 /// </summary>
-public sealed class WatchFolderProcessor(IStatementImportService importService)
+/// <param name="now">Clock used to stamp processed files; the system clock when omitted.</param>
+public sealed class WatchFolderProcessor(IStatementImportService importService, Func<DateTime>? now = null)
 {
     public const string ProcessedFolderName = "Processed";
 
@@ -119,12 +121,17 @@ public sealed class WatchFolderProcessor(IStatementImportService importService)
         }
     }
 
-    private static void MoveToProcessed(string folder, string path)
+    /// <summary>
+    /// Banks reuse download names ("activity.qfx"), so the processed copy carries the time it was imported:
+    /// "activity 2026-12-19 141502.qfx". The next download of the same name can never collide with it.
+    /// </summary>
+    private void MoveToProcessed(string folder, string path)
     {
         var target = Path.Combine(folder, ProcessedFolderName);
         Directory.CreateDirectory(target);
 
-        var name = Path.GetFileNameWithoutExtension(path);
+        var stamp = (now?.Invoke() ?? DateTime.Now).ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture);
+        var name = $"{Path.GetFileNameWithoutExtension(path)} {stamp}";
         var ext = Path.GetExtension(path);
         var destination = Path.Combine(target, name + ext);
         for (var n = 2; File.Exists(destination); n++)

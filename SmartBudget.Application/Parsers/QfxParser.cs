@@ -20,7 +20,8 @@ public class QfxParser : IStatementParser
         var xml = OfxSgmlToXml.ConvertToXml(fileText);
         var doc = XDocument.Parse(xml);
 
-        var stmtrs = doc.Descendants("STMTRS").ToList();
+        // Bank statements arrive as STMTRS, credit card statements as CCSTMTRS.
+        var stmtrs = doc.Descendants().Where(e => e.Name.LocalName is "STMTRS" or "CCSTMTRS").ToList();
         var results = new List<ImportedStatement>(stmtrs.Count);
 
         foreach (var s in stmtrs)
