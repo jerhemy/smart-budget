@@ -234,130 +234,8 @@
                 </c:Card>
             </Grid>
 
-            <!-- ============ Balance per account ============ -->
-            <c:Card Header="Account balances" Subtitle="{Binding BalanceTrendSubtitle}" IsVisible="{Binding HasBalanceTrends}">
-                <c:Card.Actions>
-                    <Border Classes="segmented">
-                        <StackPanel Orientation="Horizontal">
-                            <ToggleButton Theme="{StaticResource Segment}" Content="Past 12 months"
-                                          IsChecked="{Binding ShowBalanceHistory, Mode=OneWay}"
-                                          Command="{Binding SetShowBalanceForecastCommand}" CommandParameter="False" />
-                            <ToggleButton Theme="{StaticResource Segment}" Content="Next 12 months"
-                                          IsChecked="{Binding ShowBalanceForecast, Mode=OneWay}"
-                                          Command="{Binding SetShowBalanceForecastCommand}" CommandParameter="True"
-                                          ToolTip.Tip="Forecast from recurring bills and deposits" />
-                        </StackPanel>
-                    </Border>
-                </c:Card.Actions>
-                <StackPanel Spacing="12">
-                    <StackPanel Orientation="Horizontal" Spacing="16">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:ChartSwatch BrushKey="Chart1Brush" />
-                            <TextBlock Classes="muted" Text="Balance" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:ChartSwatch BrushKey="ChartSpendingBrush" />
-                            <TextBlock Classes="muted" Text="Below $0" />
-                        </StackPanel>
-                        <TextBlock Classes="muted" Text="Dashed line = projected, not yet in a statement" />
-                    </StackPanel>
-                    <ItemsControl ItemsSource="{Binding BalanceTrends}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><c:TileGrid MinColumnWidth="460" MaxColumns="2" Spacing="24" /></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:BalanceTrendItemViewModel">
-                                <StackPanel Spacing="6">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <StackPanel Spacing="1">
-                                            <Button Classes="link" Content="{Binding Name}" Command="{Binding OpenCommand}"
-                                                    HorizontalAlignment="Left" ToolTip.Tip="Open account calendar" />
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <TextBlock Classes="money" FontSize="17" FontWeight="SemiBold"
-                                                           Classes.negative="{Binding IsValueNegative}"
-                                                           Text="{Binding Value, StringFormat='{}{0:C}'}" />
-                                                <TextBlock Classes="muted" Text="{Binding ValueLabel}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
-                                            </StackPanel>
-                                        </StackPanel>
-                                        <c:Badge Grid.Column="1" Text="{Binding Status}" Tone="{Binding StatusTone}" VerticalAlignment="Top" />
-                                    </Grid>
-                                    <Panel Height="200">
-                                        <c:BalanceChart Points="{Binding Points}" IsVisible="{Binding HasChart}" />
-                                        <c:EmptyState IconKind="TrendUp" Message="Nothing to forecast yet. Import a statement for this account."
-                                                      IsVisible="{Binding !HasChart}" />
-                                    </Panel>
-                                    <TextBlock Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </c:Card>
-
-            <!-- ============ Spending / Upcoming / Accounts ============ -->
-            <c:TileGrid MinColumnWidth="330" MaxColumns="3">
-
-                <!-- Spending: by category (default) or by merchant -->
-                <c:Card Header="Spending" Subtitle="{Binding TopSpendingSubtitle}">
-                    <c:Card.Actions>
-                        <Border Classes="segmented">
-                            <StackPanel Orientation="Horizontal">
-                                <ToggleButton Theme="{StaticResource Segment}" Content="Categories"
-                                              IsChecked="{Binding ShowCategories, Mode=OneWay}"
-                                              Command="{Binding SetShowMerchantsCommand}" CommandParameter="False" />
-                                <ToggleButton Theme="{StaticResource Segment}" Content="Merchants"
-                                              IsChecked="{Binding ShowMerchants, Mode=OneWay}"
-                                              Command="{Binding SetShowMerchantsCommand}" CommandParameter="True" />
-                            </StackPanel>
-                        </Border>
-                    </c:Card.Actions>
-                    <Panel>
-                        <StackPanel IsVisible="{Binding ShowCategories}">
-                            <c:EmptyState IconKind="Budget" Message="No spending this month." IsVisible="{Binding !HasTopCategories}" />
-                            <StackPanel IsVisible="{Binding HasTopCategories}" Spacing="14">
-                                <c:DonutChart Segments="{Binding SpendingSegments}" CenterValue="{Binding SpendingTotalText}"
-                                              CenterLabel="by category" Width="168" Height="168" Margin="0,2,0,0" />
-                                <ItemsControl ItemsSource="{Binding TopCategories}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:SpendItemViewModel">
-                                            <Grid ColumnDefinitions="Auto,*,Auto,96" Margin="0,5" ToolTip.Tip="{Binding CountText}">
-                                                <c:ChartSwatch BrushKey="{Binding BrushKey}" Margin="0,0,10,0" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
-                                                <TextBlock Grid.Column="2" Classes="num" FontWeight="SemiBold"
-                                                           Text="{Binding Amount, StringFormat='{}{0:C}'}" />
-                                                <TextBlock Grid.Column="3" Classes="muted" Text="{Binding ChangeText}"
-                                                           HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <Button Classes="link" Content="All categories →" Command="{Binding OpenCategoriesCommand}"
-                                        HorizontalAlignment="Left" />
-                            </StackPanel>
-                        </StackPanel>
-
-                        <StackPanel IsVisible="{Binding ShowMerchants}">
-                            <c:EmptyState IconKind="Budget" Message="No spending this month." IsVisible="{Binding !HasTopMerchants}" />
-                            <ItemsControl ItemsSource="{Binding TopMerchants}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:SpendItemViewModel">
-                                        <StackPanel Margin="0,0,0,12" Spacing="5">
-                                            <Grid ColumnDefinitions="*,Auto">
-                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
-                                                <TextBlock Grid.Column="1" Classes="num" FontWeight="SemiBold" Text="{Binding Amount, StringFormat='{}{0:C}'}" />
-                                            </Grid>
-                                            <ProgressBar Classes="share" Minimum="0" Maximum="100" Value="{Binding Share}" />
-                                            <Grid ColumnDefinitions="*,Auto">
-                                                <TextBlock Classes="muted" Text="{Binding CountText}" />
-                                                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding ChangeText}" />
-                                            </Grid>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Panel>
-                </c:Card>
+            <!-- ============ Upcoming / Accounts ============ -->
+            <c:TileGrid MinColumnWidth="420" MaxColumns="2">
 
                 <!-- Upcoming: calendar + agenda -->
                 <c:Card Header="Upcoming" Subtitle="Bills and income forecast from recurring transactions">
@@ -413,8 +291,11 @@
                     </StackPanel>
                 </c:Card>
 
-                <!-- Accounts -->
+                <!-- Accounts: balances at a glance; detail lives on the Accounts page -->
                 <c:Card Header="Accounts" Subtitle="{Binding AccountsSubtitle}">
+                    <c:Card.Actions>
+                        <Button Classes="link" Content="All accounts →" Command="{Binding OpenAccountsCommand}" />
+                    </c:Card.Actions>
                     <Panel>
                         <c:EmptyState IconKind="Bank" Title="No accounts yet"
                                       Message="Import a statement and its account appears here."
@@ -426,28 +307,21 @@
                                 <DataTemplate x:DataType="vm:AccountItemViewModel">
                                     <Button Classes="row" Theme="{StaticResource PlainButton}" Command="{Binding OpenCommand}"
                                             ToolTip.Tip="Open account calendar">
-                                        <Grid ColumnDefinitions="Auto,*,76" RowDefinitions="Auto,Auto">
-                                            <Border Classes="iconBadge neutral" Width="34" Height="34" Margin="0,0,12,0"
-                                                    VerticalAlignment="Top" CornerRadius="{StaticResource RadiusMd}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <Border Classes="iconBadge neutral" Width="30" Height="30" Margin="0,0,12,0"
+                                                    CornerRadius="{StaticResource RadiusMd}">
                                                 <Panel>
                                                     <c:Icon Data="{StaticResource Icon.Bank}" IsVisible="{Binding IsBank}" />
                                                     <c:Icon Data="{StaticResource Icon.Card}" IsVisible="{Binding IsCreditCard}" />
                                                 </Panel>
                                             </Border>
-                                            <StackPanel Grid.Column="1" Spacing="1">
-                                                <TextBlock Classes="secondary" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Classes="money" FontSize="17" FontWeight="SemiBold"
-                                                           Classes.negative="{Binding IsNegative}"
-                                                           Text="{Binding BalanceText}" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="muted warn" Text="{Binding StatementsText}" IsVisible="{Binding IsStale}" />
                                             </StackPanel>
-                                            <c:Sparkline Grid.Column="2" Values="{Binding Sparkline}" Height="34" Margin="8,2,0,0" />
-                                            <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,4,0,0">
-                                                <TextBlock Classes="muted" Text="{Binding LimitText}" IsVisible="{Binding HasLimit}"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Classes="muted" Text="{Binding ChangeText}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Classes="muted" Classes.warn="{Binding IsStale}"
-                                                           Text="{Binding StatementsText}" />
-                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Classes="money" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       Margin="12,0,0,0" Classes.negative="{Binding IsNegative}"
+                                                       Text="{Binding BalanceText}" />
                                         </Grid>
                                     </Button>
                                 </DataTemplate>
@@ -456,79 +330,6 @@
                     </Panel>
                 </c:Card>
             </c:TileGrid>
-
-            <!-- ============ Budgets ============ -->
-            <c:Card Header="Budgets" Subtitle="{Binding BudgetSubtitle}">
-                <c:Card.Actions>
-                    <Button Classes="link" Content="All budgets →" Command="{Binding OpenBudgetsCommand}"
-                            IsVisible="{Binding HasBudgets}" />
-                </c:Card.Actions>
-                <Panel>
-                    <c:EmptyState IconKind="Budget" Title="No budgets yet" IsVisible="{Binding !HasBudgets}"
-                                  Message="Set a monthly amount per category to see how each month is going. SmartBudget can suggest amounts from your last 3 months of spending.">
-                        <Button Classes="primary" Content="Set up budgets" Command="{Binding SetUpBudgetsCommand}" />
-                    </c:EmptyState>
-
-                    <StackPanel IsVisible="{Binding HasBudgets}" Spacing="6">
-                        <Border Classes="well">
-                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                <TextBlock FontWeight="SemiBold" Text="{Binding BudgetSummary}" VerticalAlignment="Center" />
-                                <c:BudgetMeter Grid.Column="1" Margin="16,0" Fraction="{Binding BudgetFraction}"
-                                               Pace="{Binding BudgetPace}" Tone="{Binding BudgetTone}" />
-                                <TextBlock Grid.Column="2" Classes="caption secondary" Classes.over="{Binding IsBudgetOver}"
-                                           Text="{Binding BudgetRemaining}" VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-                        <ItemsControl ItemsSource="{Binding BudgetRows}" Margin="0,6,0,0">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><c:TileGrid MinColumnWidth="420" MaxColumns="2" Spacing="0" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:BudgetRowViewModel">
-                                    <Grid ColumnDefinitions="140,*,150" Margin="14,7,14,7">
-                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                        <c:BudgetMeter Grid.Column="1" Margin="8,0" Fraction="{Binding Fraction}"
-                                                       Pace="{Binding Pace}" Tone="{Binding Tone}" VerticalAlignment="Center" />
-                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right">
-                                            <TextBlock Classes="caption num" Text="{Binding AmountText}" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                                            <TextBlock Classes="muted" Classes.warn="{Binding IsWarning}" Classes.over="{Binding IsOver}"
-                                                       Text="{Binding StatusText}" FontSize="11" HorizontalAlignment="Right" />
-                                        </StackPanel>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Panel>
-            </c:Card>
-
-            <!-- ============ Recent transactions ============ -->
-            <c:Card Classes="flush" Header="Recent transactions">
-                <StackPanel>
-                    <c:EmptyState IconKind="File" Message="No transactions yet." IsVisible="{Binding !HasRecent}" />
-                    <ItemsControl ItemsSource="{Binding Recent}" Margin="10,0,10,10">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:RecentItemViewModel">
-                                <Button Classes="row" Theme="{StaticResource PlainButton}" Command="{Binding OpenCommand}"
-                                        ToolTip.Tip="Show in the account calendar">
-                                    <Grid ColumnDefinitions="64,*,Auto,240,120">
-                                        <TextBlock Classes="muted" Text="{Binding DateText}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Description}" TextTrimming="CharacterEllipsis"
-                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
-                                        <c:Badge Grid.Column="2" Text="Transfer" IsVisible="{Binding IsTransfer}" Margin="0,0,12,0" />
-                                        <TextBlock Grid.Column="3" Classes="muted" Text="{Binding AccountName}"
-                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="4" Classes="money" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                   FontWeight="Medium"
-                                                   Classes.positive="{Binding IsPositive}" Classes.negative="{Binding IsNegative}"
-                                                   Text="{Binding Amount, StringFormat='{}{0:C}'}" />
-                                    </Grid>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </c:Card>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
