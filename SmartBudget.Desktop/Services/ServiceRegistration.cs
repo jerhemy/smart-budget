@@ -37,6 +37,7 @@ public static class ServiceRegistration
         services.AddSingleton<INavigator>(sp => sp.GetRequiredService<ShellViewModel>());
         services.AddSingleton<DashboardViewModel>();
         services.AddSingleton<ReportsViewModel>();
+        services.AddSingleton<AccountsViewModel>();
         services.AddSingleton<TransactionsViewModel>();
         services.AddSingleton<ImportViewModel>();
         services.AddSingleton<RecurringViewModel>();

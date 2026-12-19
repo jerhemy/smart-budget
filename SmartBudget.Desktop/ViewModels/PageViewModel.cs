@@ -3,6 +3,7 @@ namespace SmartBudget.Desktop.ViewModels;
 public enum PageKey
 {
     Dashboard,
+    Accounts,
     Reports,
     Transactions,
     Import,

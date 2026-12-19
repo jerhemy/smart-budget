@@ -9,6 +9,7 @@
     <Application.DataTemplates>
         <DataTemplate DataType="vm:DashboardViewModel"><views:DashboardView /></DataTemplate>
         <DataTemplate DataType="vm:ReportsViewModel"><views:ReportsView /></DataTemplate>
+        <DataTemplate DataType="vm:AccountsViewModel"><views:AccountsView /></DataTemplate>
         <DataTemplate DataType="vm:TransactionsViewModel"><views:TransactionsView /></DataTemplate>
         <DataTemplate DataType="vm:ImportViewModel"><views:ImportView /></DataTemplate>
         <DataTemplate DataType="vm:RecurringViewModel"><views:RecurringView /></DataTemplate>

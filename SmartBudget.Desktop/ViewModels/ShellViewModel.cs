@@ -70,6 +70,7 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
             {
                 new NavHeaderViewModel("Overview"),
                 Item("dashboard", "Dashboard", "Dashboard", NavActionKind.Dashboard),
+                Item("accounts", "All accounts", "Wallet", NavActionKind.Accounts),
                 Item("reports", "Reports", "Report", NavActionKind.Reports),
             };
 
@@ -117,6 +118,7 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
         {
             NavActionKind.Dashboard => await NavigateAsync(PageKey.Dashboard, new NavigationContext()),
             NavActionKind.Reports => await NavigateAsync(PageKey.Reports, new NavigationContext()),
+            NavActionKind.Accounts => await NavigateAsync(PageKey.Accounts, new NavigationContext()),
             NavActionKind.Import => await NavigateAsync(PageKey.Import, new NavigationContext()),
             NavActionKind.Account => await NavigateAsync(PageKey.Transactions, new NavigationContext(AccountId: _lastAccountId = (long)item.Payload!)),
             NavActionKind.Recurring => await NavigateAsync(PageKey.Recurring, new NavigationContext(AccountId: _lastAccountId)),
@@ -148,6 +150,7 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
         {
             PageKey.Dashboard => "dashboard",
             PageKey.Reports => "reports",
+            PageKey.Accounts => "accounts",
             PageKey.Import => "import",
             PageKey.Recurring => "recurring",
             PageKey.Categories => "categories",
@@ -186,6 +189,7 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
     {
         PageKey.Dashboard => _services.GetRequiredService<DashboardViewModel>(),
         PageKey.Reports => _services.GetRequiredService<ReportsViewModel>(),
+        PageKey.Accounts => _services.GetRequiredService<AccountsViewModel>(),
         PageKey.Transactions => _services.GetRequiredService<TransactionsViewModel>(),
         PageKey.Import => _services.GetRequiredService<ImportViewModel>(),
         PageKey.Recurring => _services.GetRequiredService<RecurringViewModel>(),

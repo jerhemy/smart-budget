@@ -7,6 +7,7 @@ public enum NavActionKind
 {
     Dashboard,
     Reports,
+    Accounts,
     Account,
     Import,
     Recurring,
