@@ -3,7 +3,6 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmartBudget.Application.Dashboard;
-using SmartBudget.Application.Budgets;
 using SmartBudget.Desktop.Controls;
 
 namespace SmartBudget.Desktop.ViewModels;
@@ -54,10 +53,6 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
     [ObservableProperty] private Tone _incomeChangeTone;
     [ObservableProperty] private Tone _spendingChangeTone;
 
-    // ---- Spending breakdown (donut + legend) ----
-    [ObservableProperty] private IReadOnlyList<DonutSegment> _spendingSegments = [];
-    [ObservableProperty] private string _spendingTotalText = string.Empty;
-
     /// <summary>Every forecast bill and deposit in the next few weeks, for the mini calendar.</summary>
     [ObservableProperty] private IReadOnlyList<CalendarMark> _upcomingMarks = [];
     [ObservableProperty] private DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
@@ -71,66 +66,21 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
     [ObservableProperty] private bool _showCashFlowTable;
     [ObservableProperty] private string _cashFlowSummary = string.Empty;
     [ObservableProperty] private string _balanceBreakdown = string.Empty;
-    [ObservableProperty] private string _accountsSubtitle = "Balance today  •  6-month trend to last statement";
+    [ObservableProperty] private string _accountsSubtitle = "Balance today";
     [ObservableProperty] private bool _hasCashFlow;
     [ObservableProperty] private bool _isFirstRun;
     [ObservableProperty] private string _transfersNote = string.Empty;
 
-    // ---- Balance per account ----
-    public ObservableCollection<BalanceTrendItemViewModel> BalanceTrends { get; } = [];
-
-    /// <summary>Balance charts show the next 12 months (forecast) instead of the past 12.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowBalanceHistory), nameof(BalanceTrendSubtitle))]
-    private bool _showBalanceForecast = true;
-
-    public bool ShowBalanceHistory => !ShowBalanceForecast;
-    public bool HasBalanceTrends => BalanceTrends.Count > 0;
-
-    public string BalanceTrendSubtitle => ShowBalanceForecast
-        ? "Next 12 months, from your recurring bills and deposits"
-        : "Past 12 months, day by day";
-
-    partial void OnShowBalanceForecastChanged(bool value)
-    {
-        foreach (var t in BalanceTrends) t.Show(value);
-    }
-
     // ---- Panels ----
     public ObservableCollection<InsightItemViewModel> Insights { get; } = [];
     public ObservableCollection<UpcomingItemViewModel> Upcoming { get; } = [];
-    public ObservableCollection<SpendItemViewModel> TopMerchants { get; } = [];
-    public ObservableCollection<SpendItemViewModel> TopCategories { get; } = [];
-
-    /// <summary>Top-spending panel shows merchants instead of categories.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowCategories))]
-    private bool _showMerchants;
-
-    public bool ShowCategories => !ShowMerchants;
-    public bool HasTopCategories => TopCategories.Count > 0;
     public ObservableCollection<AccountItemViewModel> Accounts { get; } = [];
-    public ObservableCollection<RecentItemViewModel> Recent { get; } = [];
 
     [ObservableProperty] private string _upcomingSummary = string.Empty;
     [ObservableProperty] private string _upcomingMore = string.Empty;
-    [ObservableProperty] private string _topSpendingSubtitle = string.Empty;
-
-    // ---- Budgets ----
-    public ObservableCollection<BudgetRowViewModel> BudgetRows { get; } = [];
-    [ObservableProperty] private bool _hasBudgets;
-    [ObservableProperty] private string _budgetSubtitle = string.Empty;
-    [ObservableProperty] private string _budgetSummary = string.Empty;
-    [ObservableProperty] private string _budgetRemaining = string.Empty;
-    [ObservableProperty] private bool _isBudgetOver;
-    [ObservableProperty] private double _budgetFraction;
-    [ObservableProperty] private double _budgetPace = -1;
-    [ObservableProperty] private MeterTone _budgetTone;
 
     public bool HasInsights => Insights.Count > 0;
     public bool HasUpcoming => Upcoming.Count > 0;
-    public bool HasTopMerchants => TopMerchants.Count > 0;
-    public bool HasRecent => Recent.Count > 0;
 
     public override async Task OnNavigatedToAsync(NavigationContext context)
     {
@@ -156,8 +106,8 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
         var cards = s.Accounts.Where(a => a.IsCreditCard).ToArray();
         var owed = -cards.Sum(a => a.BalanceCents);
         AccountsSubtitle = cards.Length == 0
-            ? "Balance today  •  6-month trend to last statement"
-            : "Bank accounts, then credit cards  •  6-month trend";
+            ? "Balance today"
+            : "Bank accounts, then credit cards";
         BalanceBreakdown = cards.Length == 0
             ? string.Empty
             : $"Cash {Money(s.TotalBalanceCents + owed, "C0")}  •  " +
@@ -243,92 +193,28 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
         UpcomingSummary = $"Bills {Money(bills)}  •  Income {Money(income)}";
         UpcomingMore = s.Upcoming.Count > MaxUpcoming ? $"+ {s.Upcoming.Count - MaxUpcoming} more" : string.Empty;
 
-        var maxMerchant = s.TopMerchants.Select(m => m.SpendingCents).DefaultIfEmpty(0).Max();
-        Reset(TopMerchants, s.TopMerchants.Select(m => SpendItemViewModel.From(m, maxMerchant, prevLabel)));
-        var topCategories = s.SpendingByCategory.Take(6).ToArray();
-        var maxCategory = topCategories.Select(c => c.SpendingCents).DefaultIfEmpty(0).Max();
-        Reset(TopCategories, topCategories.Select((c, i) => SpendItemViewModel.From(c, maxCategory, prevLabel, ChartSlots[i])));
-
-        // Donut: the same six categories in the same colours, everything else folded into "Other".
-        var categoryTotal = s.SpendingByCategory.Sum(x => Math.Max(0, x.SpendingCents));
-        var segments = topCategories
-            .Where(x => x.SpendingCents > 0)
-            .Select((x, i) => new DonutSegment(x.Name, x.SpendingCents / 100.0, ChartSlots[i], Money(x.SpendingCents)))
-            .ToList();
-        var otherCents = categoryTotal - topCategories.Sum(x => Math.Max(0, x.SpendingCents));
-        if (otherCents > 0)
-            segments.Add(new DonutSegment("Other categories", otherCents / 100.0, "ChartOtherBrush", Money(otherCents)));
-        SpendingSegments = segments;
-        SpendingTotalText = Money(categoryTotal, "C0");
-
         UpcomingMarks = s.Upcoming
             .Select(u => new CalendarMark(u.Date, $"{u.Name}  {Money(u.AmountCents)}", u.AmountCents > 0))
             .ToArray();
-        TopSpendingSubtitle = PeriodTitle;
-
-        BuildBudgets(s.Budget);
-
         Reset(Accounts, s.Accounts.OrderBy(a => a.IsCreditCard).Select(a => new AccountItemViewModel(a, today, OpenAccountAsync)));
-        Reset(Recent, s.Recent.Select(t => new RecentItemViewModel(t, OpenTransactionAsync)));
-        Reset(BalanceTrends, s.BalanceTrends.Select(t => new BalanceTrendItemViewModel(t, ShowBalanceForecast, OpenAccountAsync)));
-        OnPropertyChanged(nameof(HasBalanceTrends));
-
         OnPropertyChanged(nameof(HasInsights));
         OnPropertyChanged(nameof(HasUpcoming));
-        OnPropertyChanged(nameof(HasTopMerchants));
-        OnPropertyChanged(nameof(HasTopCategories));
-        OnPropertyChanged(nameof(HasRecent));
     }
 
     [RelayCommand]
     private void ToggleCashFlowTable() => ShowCashFlowTable = !ShowCashFlowTable;
 
     [RelayCommand]
-    private void SetShowMerchants(string value) => ShowMerchants = bool.Parse(value);
-
-    [RelayCommand]
-    private void SetShowBalanceForecast(string value) => ShowBalanceForecast = bool.Parse(value);
-
-    [RelayCommand]
     private Task OpenRecurringAsync() => navigator.NavigateToAsync(PageKey.Recurring, new NavigationContext());
 
-    private void BuildBudgets(BudgetMonth b)
-    {
-        var c = CultureInfo.CurrentCulture;
-        HasBudgets = b.Budgeted.Count > 0;
-        BudgetSubtitle = b.IsInProgress
-            ? $"{b.Month:MMMM yyyy} through {b.AsOf:MMM d}  •  most used first"
-            : $"{b.Month:MMMM yyyy}  •  most used first";
-        BudgetSummary = $"{(b.TotalSpentBudgetedCents / 100m).ToString("C0", c)} spent of {(b.TotalBudgetCents / 100m).ToString("C0", c)}";
-        var remaining = b.TotalBudgetCents - b.TotalSpentBudgetedCents;
-        IsBudgetOver = remaining < 0;
-        BudgetRemaining = remaining >= 0 ? $"{(remaining / 100m).ToString("C0", c)} left" : $"Over by {(-remaining / 100m).ToString("C0", c)}";
-        BudgetFraction = b.TotalBudgetCents > 0 ? (double)b.TotalSpentBudgetedCents / b.TotalBudgetCents : 0;
-        BudgetPace = b.IsInProgress ? b.Elapsed : -1;
-        // Same rule as the Budgets page, so the two meters never disagree.
-        BudgetTone = IsBudgetOver ? MeterTone.Over
-            : BudgetFraction >= 0.9 || (b.IsInProgress && BudgetFraction > b.Elapsed + 0.1) ? MeterTone.Warning
-            : MeterTone.Normal;
-        Reset(BudgetRows, b.Budgeted.OrderByDescending(l => l.UsedFraction).Take(6).Select(l => new BudgetRowViewModel(l, b, false)));
-    }
-
     [RelayCommand]
-    private Task OpenBudgetsAsync() => navigator.NavigateToAsync(PageKey.Budgets, new NavigationContext());
-
-    [RelayCommand]
-    private Task SetUpBudgetsAsync() => navigator.NavigateToAsync(PageKey.Budgets, new NavigationContext(Payload: "setup"));
-
-    [RelayCommand]
-    private Task OpenCategoriesAsync() => navigator.NavigateToAsync(PageKey.Categories, new NavigationContext());
+    private Task OpenAccountsAsync() => navigator.NavigateToAsync(PageKey.Accounts, new NavigationContext());
 
     [RelayCommand]
     private Task OpenImportAsync() => navigator.NavigateToAsync(PageKey.Import, new NavigationContext());
 
     private Task OpenAccountAsync(long accountId) =>
         navigator.NavigateToAsync(PageKey.Transactions, new NavigationContext(AccountId: accountId));
-
-    private Task OpenTransactionAsync(LedgerTxn t) =>
-        navigator.NavigateToAsync(PageKey.Transactions, new NavigationContext(t.AccountId, new FocusDate(t.Date, t.Id)));
 
     private Task OnInsightActionAsync(Insight i) => i.Action switch
     {
@@ -340,10 +226,6 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
             navigator.NavigateToAsync(PageKey.Transactions, new NavigationContext(id, new FocusDate(d))),
         _ => Task.CompletedTask,
     };
-
-    /// <summary>Categorical chart tokens in their fixed order; a row keeps its slot in the legend and the ring.</summary>
-    private static readonly string[] ChartSlots =
-        ["Chart1Brush", "Chart2Brush", "Chart3Brush", "Chart4Brush", "Chart5Brush", "Chart6Brush"];
 
     private static Tone ChangeTone(long current, long previous, bool moreIsGood)
     {
