@@ -1,3 +1,9 @@
+## [0.6.0](https://github.com/jerhemy/smart-budget/compare/v0.5.0...v0.6.0) (2026-12-19)
+
+### Features
+
+* add credit utilization, manual and charge cards, and account websites ([#13](https://github.com/jerhemy/smart-budget/issues/13)) ([d5a84c9](https://github.com/jerhemy/smart-budget/commit/d5a84c96df277cef006f01639ca83c8ccf6e6889))
+
 ## [0.5.0](https://github.com/jerhemy/smart-budget/compare/v0.4.0...v0.5.0) (2026-12-19)
 
 ### Features
