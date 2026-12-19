@@ -1,5 +1,15 @@
 ﻿namespace SmartBudget.Domain.Accounts;
 
+/// <summary>How an account's balance is read.</summary>
+public enum AccountKind
+{
+    /// <summary>Money held: checking, savings. Below $0 is an overdraft.</summary>
+    Bank,
+
+    /// <summary>Money owed: a credit card or line of credit. Below $0 is the amount owed.</summary>
+    CreditCard,
+}
+
 public sealed record Account {
     public long Id { get; init; }
 
@@ -28,6 +38,33 @@ public sealed record Account {
             return parts is { Length: 4 } && parts[2].Length > 0 ? ImportName(parts[3], parts[2]) : null;
         }
     }
+
+    /// <summary>The user's own choice of kind, stored as the <see cref="AccountKind"/> name. Null means "work it out".</summary>
+    public string? Kind { get; init; }
+
+    /// <summary>The kind the user chose for this account, or null to follow <see cref="DetectedKind"/>.</summary>
+    public AccountKind? KindOverride => Enum.TryParse<AccountKind>(Kind, ignoreCase: true, out var k) ? k : null;
+
+    /// <summary>
+    /// What the statements say: a credit card statement, or a bank statement for a line of credit, is money owed.
+    /// Read from <see cref="ExternalKey"/>, so accounts imported before this distinction existed are covered too.
+    /// </summary>
+    public AccountKind DetectedKind
+    {
+        get
+        {
+            var parts = ExternalKey?.Split('|');
+            return parts is { Length: 4 }
+                   && (parts[0].Equals("CC", StringComparison.OrdinalIgnoreCase)
+                       || parts[3].Equals("CREDITCARD", StringComparison.OrdinalIgnoreCase)
+                       || parts[3].Equals("CREDITLINE", StringComparison.OrdinalIgnoreCase))
+                ? AccountKind.CreditCard
+                : AccountKind.Bank;
+        }
+    }
+
+    /// <summary>Money owed rather than money held. A negative balance is what is owed, not an overdraft.</summary>
+    public bool IsCreditCard => (KindOverride ?? DetectedKind) == AccountKind.CreditCard;
 
     public bool IsRenamed => OriginalName is { } original && original != Name;
 

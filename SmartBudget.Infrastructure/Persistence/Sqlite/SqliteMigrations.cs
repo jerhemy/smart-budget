@@ -16,6 +16,7 @@ public static class SqliteMigrations
         (3, AddInitialBalanceCategory),
         (4, AddRecurringAmountOverride),
         (5, AddBusinessCategories),
+        (6, AddAccountKind),
     ];
 
     public static int LatestVersion => Steps[^1].Version;
@@ -212,6 +213,12 @@ public static class SqliteMigrations
         (BusinessGroup, "BIZ_EDUCATION", "Training & Education"),
         (BusinessGroup, "BIZ_OTHER", "Other Business Expenses"),
     ];
+
+    // ---------------- v6: the user's choice of account kind (bank / credit card) ----------------
+
+    /// <summary>Null means "follow the statement type"; otherwise the name of an AccountKind.</summary>
+    private static void AddAccountKind(IDbConnection conn, IDbTransaction tx) =>
+        AddColumnIfMissing(conn, tx, "accounts", "kind", "TEXT NULL");
 
     // ---------------- v5: "Business" expense group ----------------
 

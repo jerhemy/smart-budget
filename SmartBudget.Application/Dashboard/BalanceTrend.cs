@@ -17,6 +17,9 @@ public sealed record AccountBalanceTrend(
     IReadOnlyList<BalancePoint> Points,
     int RecurringCount)
 {
+    /// <summary>A credit card or line of credit: below $0 is the amount owed, not an overdraft.</summary>
+    public bool IsCreditCard { get; init; }
+
     /// <summary>The trailing year: every day up to and including today.</summary>
     public IReadOnlyList<BalancePoint> History => Points.Where(p => p.Date <= Today).ToArray();
 

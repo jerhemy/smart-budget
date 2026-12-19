@@ -6,13 +6,13 @@ namespace SmartBudget.Desktop.ViewModels;
 public enum NavActionKind
 {
     Dashboard,
+    Reports,
     Account,
     Import,
     Recurring,
     Categories,
     Budgets,
     Settings,
-    Gallery,
 }
 
 public abstract class NavEntryViewModel : ViewModelBase;
@@ -31,7 +31,7 @@ public sealed partial class NavItemViewModel : NavEntryViewModel
         Icon = icon;
         Kind = kind;
         Payload = payload;
-        // Items without an action (Reports) are shown disabled, with a "Soon" tag, until those features exist.
+        // Items without an action are shown disabled, with a "Soon" tag, until those features exist.
         InvokeCommand = new AsyncRelayCommand(() => onInvoke(this), () => kind is not null);
     }
 

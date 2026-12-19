@@ -97,7 +97,10 @@ public sealed partial class CalendarDayViewModel : ViewModelBase
         ? (IsForecast ? "≈ " : "") + b.ToString("C", CultureInfo.CurrentCulture)
         : string.Empty;
     public bool IsBalancePositive => EndingBalance > 0;
-    public bool IsBalanceNegative => EndingBalance < 0;
+
+    /// <summary>On a credit card a balance below $0 is what is owed, so it is not shown as an overdraft.</summary>
+    public bool IsCreditCard { get; init; }
+    public bool IsBalanceNegative => EndingBalance < 0 && !IsCreditCard;
 
     public decimal Deposits { get; }
     public decimal Charges { get; }
