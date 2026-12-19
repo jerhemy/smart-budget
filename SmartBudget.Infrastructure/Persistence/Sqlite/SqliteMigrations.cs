@@ -18,6 +18,7 @@ public static class SqliteMigrations
         (5, AddBusinessCategories),
         (6, AddAccountKind),
         (7, AddCreditLimit),
+        (8, AddAccountWebsite),
     ];
 
     public static int LatestVersion => Steps[^1].Version;
@@ -225,6 +226,11 @@ public static class SqliteMigrations
 
     private static void AddCreditLimit(IDbConnection conn, IDbTransaction tx) =>
         AddColumnIfMissing(conn, tx, "accounts", "credit_limit_cents", "INTEGER NULL");
+
+    // ---------------- v8: the bank's website for an account ----------------
+
+    private static void AddAccountWebsite(IDbConnection conn, IDbTransaction tx) =>
+        AddColumnIfMissing(conn, tx, "accounts", "website_url", "TEXT NULL");
 
     // ---------------- v5: "Business" expense group ----------------
 

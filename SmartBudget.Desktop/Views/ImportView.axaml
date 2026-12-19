@@ -20,6 +20,27 @@
         <c:PageHeader DockPanel.Dock="Top" Title="{Binding Title}"
                       Subtitle="Bring in a statement from your bank, or let SmartBudget pick them up from a folder." />
 
+        <!-- Bank websites saved on accounts: where the statements come from -->
+        <c:Card DockPanel.Dock="Top" Margin="0,0,0,16" Header="Bank websites"
+                Subtitle="Open your bank to download a statement. Add a site under Account settings on any account."
+                IsVisible="{Binding HasWebsites}">
+            <ItemsControl ItemsSource="{Binding Websites}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AccountWebsiteLink">
+                        <Button Margin="0,0,8,8" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Tip}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <c:Icon Data="{StaticResource Icon.Globe}" Size="15" />
+                                <TextBlock Text="{Binding Name}" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </c:Card>
+
         <!-- Watch folder: settings and recent activity -->
         <c:Card DockPanel.Dock="Top" Margin="0,0,0,16" Header="Watch folder"
                 Subtitle="Statements saved to this folder are imported automatically. A file that can't be imported is left where it is and flagged at the top of the window.">
