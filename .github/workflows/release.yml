@@ -44,6 +44,11 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ needs.version.outputs.version || format('0.0.1-main.{0}', github.run_number) }}
+      # The packages are only needed to hand them to the publish job below. One set is about 550 MB, which
+      # fills the account's artifact storage and blocks every later run, so: store none when there is nothing
+      # to release, keep them a day at most, and delete them once the run is over (cleanup job).
+      upload-artifacts: ${{ needs.version.outputs.version != '' }}
+      retention-days: 1
 
   release:
     name: Publish release
@@ -78,3 +83,23 @@ jobs:
         run: |
           ls -l dist
           npx semantic-release
+
+  cleanup:
+    name: Delete build artifacts
+    needs: [build, release]
+    # Also after a failed or cancelled build or publish, so a broken run can't hold the storage either.
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # delete this run's artifacts
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --paginate --jq '.artifacts[].id' |
+            while read -r id; do
+              gh api -X DELETE "repos/$REPO/actions/artifacts/$id"
+              echo "Deleted artifact $id"
+            done
