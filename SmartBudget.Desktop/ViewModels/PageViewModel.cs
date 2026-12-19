@@ -3,13 +3,13 @@ namespace SmartBudget.Desktop.ViewModels;
 public enum PageKey
 {
     Dashboard,
+    Reports,
     Transactions,
     Import,
     Recurring,
     Categories,
     Budgets,
     Settings,
-    Gallery,
 }
 
 public sealed record NavigationContext(long? AccountId = null, object? Payload = null);

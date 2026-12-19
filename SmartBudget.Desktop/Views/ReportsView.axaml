@@ -1,0 +1,286 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+             xmlns:c="using:SmartBudget.Desktop.Controls"
+             x:Class="SmartBudget.Desktop.Views.ReportsView"
+             x:DataType="vm:ReportsViewModel">
+
+    <ScrollViewer>
+        <StackPanel Classes="page" Spacing="16" MaxWidth="1480">
+
+            <c:PageHeader Title="{Binding Title}" Subtitle="{Binding PeriodText}" Margin="0,0,0,4">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <!-- Period: whole months, ending with the newest statement month -->
+                    <Border Classes="segmented">
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleButton Theme="{StaticResource Segment}" Content="3 months"
+                                          IsChecked="{Binding IsLast3, Mode=OneWay}"
+                                          Command="{Binding SetRangeCommand}" CommandParameter="Last3Months" />
+                            <ToggleButton Theme="{StaticResource Segment}" Content="6 months"
+                                          IsChecked="{Binding IsLast6, Mode=OneWay}"
+                                          Command="{Binding SetRangeCommand}" CommandParameter="Last6Months" />
+                            <ToggleButton Theme="{StaticResource Segment}" Content="12 months"
+                                          IsChecked="{Binding IsLast12, Mode=OneWay}"
+                                          Command="{Binding SetRangeCommand}" CommandParameter="Last12Months" />
+                            <ToggleButton Theme="{StaticResource Segment}" Content="This year"
+                                          IsChecked="{Binding IsYearToDate, Mode=OneWay}"
+                                          Command="{Binding SetRangeCommand}" CommandParameter="YearToDate" />
+                            <ToggleButton Theme="{StaticResource Segment}" Content="Last year"
+                                          IsChecked="{Binding IsLastYear, Mode=OneWay}"
+                                          Command="{Binding SetRangeCommand}" CommandParameter="LastYear" />
+                        </StackPanel>
+                    </Border>
+                    <Button Command="{Binding ExportCommand}" IsEnabled="{Binding HasData}"
+                            ToolTip.Tip="Save this period's transactions, with their categories, as a CSV file">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <c:Icon Data="{StaticResource Icon.Download}" Size="15" />
+                            <TextBlock Text="Export CSV" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </c:PageHeader>
+
+            <Border Classes="banner"
+                    IsVisible="{Binding ExportMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <c:Icon Data="{StaticResource Icon.CheckCircle}" Size="16" Foreground="{DynamicResource AccentTextBrush}" />
+                    <TextBlock Text="{Binding ExportMessage}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="banner warning"
+                    IsVisible="{Binding PeriodNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <c:Icon Data="{StaticResource Icon.Info}" Size="16" Foreground="{DynamicResource WarningBrush}" />
+                    <TextBlock Text="{Binding PeriodNote}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- ============ Nothing in this period ============ -->
+            <c:Card IsVisible="{Binding IsEmpty}">
+                <c:EmptyState IconKind="Report" Title="Nothing to report for this period"
+                              Message="There are no transactions in these months. Pick another period, or import a statement that covers it."
+                              Margin="0,40">
+                    <Button Classes="primary" Content="Import statement" Command="{Binding OpenImportCommand}" />
+                </c:EmptyState>
+            </c:Card>
+
+            <!-- ============ Headline tiles ============ -->
+            <c:TileGrid MinColumnWidth="212" IsVisible="{Binding HasData}">
+                <c:StatTile Label="Income" IconKind="ArrowDownLeft" Value="{Binding IncomeText}"
+                            Delta="{Binding IncomeDelta}" DeltaTone="{Binding IncomeDeltaTone}"
+                            Caption="{Binding CompareCaption}" Trend="{Binding IncomeTrend}" />
+                <c:StatTile Label="Spending" IconKind="ArrowUpRight" Value="{Binding SpendingText}"
+                            Delta="{Binding SpendingDelta}" DeltaTone="{Binding SpendingDeltaTone}"
+                            Caption="{Binding CompareCaption}" Trend="{Binding SpendingTrend}" />
+                <c:StatTile Label="Net" IconKind="Scale" Value="{Binding NetText}" ValueTone="{Binding NetTone}"
+                            Delta="{Binding NetDelta}" DeltaTone="{Binding NetDeltaTone}"
+                            Caption="Income minus spending" />
+                <c:StatTile Label="Savings rate" IconKind="TrendUp" Value="{Binding SavingsRateText}"
+                            Delta="{Binding SavingsRateDelta}" DeltaTone="{Binding SavingsRateDeltaTone}"
+                            Caption="Share of income kept" />
+                <c:StatTile Label="Spending per month" IconKind="Calendar" Value="{Binding AverageSpendingText}"
+                            Caption="{Binding AverageCaption}" />
+            </c:TileGrid>
+
+            <!-- ============ Income and spending by month ============ -->
+            <c:Card Header="Income and spending" Subtitle="By month" IsVisible="{Binding HasData}">
+                <c:Card.Actions>
+                    <Border Classes="segmented">
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleButton Theme="{StaticResource Segment}" Content="Chart"
+                                          IsChecked="{Binding ShowMonthChart, Mode=OneWay}"
+                                          Command="{Binding SetShowMonthTableCommand}" CommandParameter="False" />
+                            <ToggleButton Theme="{StaticResource Segment}" Content="Table"
+                                          IsChecked="{Binding ShowMonthTable, Mode=OneWay}"
+                                          Command="{Binding SetShowMonthTableCommand}" CommandParameter="True" />
+                        </StackPanel>
+                    </Border>
+                </c:Card.Actions>
+                <Panel>
+                    <StackPanel IsVisible="{Binding ShowMonthChart}" Spacing="6">
+                        <!-- Legend: always present for 2+ series -->
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:ChartSwatch BrushKey="ChartIncomeBrush" />
+                                <TextBlock Classes="muted" Text="Income" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:ChartSwatch BrushKey="ChartSpendingBrush" />
+                                <TextBlock Classes="muted" Text="Spending" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:ChartSwatch BrushKey="ChartInkBrush" IsDot="True" Width="9" Height="9" />
+                                <TextBlock Classes="muted" Text="Net" />
+                            </StackPanel>
+                        </StackPanel>
+                        <c:CashFlowChart Points="{Binding CashFlow}" Height="264" />
+                    </StackPanel>
+
+                    <StackPanel IsVisible="{Binding ShowMonthTable}">
+                        <Border Classes="tableHeader" Padding="8,0,8,8">
+                            <Grid ColumnDefinitions="2*,*,*,*,*">
+                                <TextBlock Text="MONTH" />
+                                <TextBlock Grid.Column="1" Text="INCOME" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="2" Text="SPENDING" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="3" Text="NET" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="4" Text="SAVINGS RATE" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding MonthRows}" Margin="8,4,8,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ReportMonthRow">
+                                    <Grid ColumnDefinitions="2*,*,*,*,*" Margin="0,6">
+                                        <TextBlock Text="{Binding Month}" />
+                                        <TextBlock Grid.Column="1" Classes="num" HorizontalAlignment="Right" Text="{Binding Income, StringFormat='{}{0:C}'}" />
+                                        <TextBlock Grid.Column="2" Classes="num" HorizontalAlignment="Right" Text="{Binding Spending, StringFormat='{}{0:C}'}" />
+                                        <TextBlock Grid.Column="3" HorizontalAlignment="Right" Classes="money"
+                                                   Classes.positive="{Binding IsNetPositive}" Classes.negative="{Binding IsNetNegative}"
+                                                   Text="{Binding Net, StringFormat='{}{0:C}'}" />
+                                        <TextBlock Grid.Column="4" Classes="num" HorizontalAlignment="Right" Text="{Binding SavingsRate}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Panel>
+            </c:Card>
+
+            <!-- ============ Where it went / where it came from ============ -->
+            <c:TileGrid MinColumnWidth="420" MaxColumns="2" IsVisible="{Binding HasData}">
+                <c:Card Header="Where it went" Subtitle="Spending by category group">
+                    <Panel>
+                        <c:EmptyState IconKind="Budget" Message="No spending in this period." IsVisible="{Binding !HasSpending}" />
+                        <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasSpending}">
+                            <c:DonutChart Segments="{Binding GroupSegments}" CenterValue="{Binding SpendingText}"
+                                          CenterLabel="spent" Width="176" Height="176" VerticalAlignment="Top" Margin="0,4,28,0" />
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding GroupLegend}" VerticalAlignment="Center">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ReportLegendRow">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,48" Margin="0,6">
+                                            <c:ChartSwatch BrushKey="{Binding BrushKey}" Margin="0,0,10,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                            <TextBlock Grid.Column="2" Classes="num" FontWeight="SemiBold" Text="{Binding AmountText}" />
+                                            <TextBlock Grid.Column="3" Classes="muted num" Text="{Binding ShareText}" HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Panel>
+                </c:Card>
+
+                <c:Card Header="Where it came from" Subtitle="Income by source">
+                    <Panel>
+                        <c:EmptyState IconKind="ArrowDownLeft" Message="No income in this period." IsVisible="{Binding !HasIncome}" />
+                        <ItemsControl ItemsSource="{Binding IncomeSources}" IsVisible="{Binding HasIncome}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ReportAmountRow">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,7">
+                                        <StackPanel Spacing="1" Margin="0,0,12,0">
+                                            <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="muted" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="1">
+                                            <TextBlock Classes="money positive" FontWeight="SemiBold" Text="{Binding AmountText}" HorizontalAlignment="Right" />
+                                            <TextBlock Classes="muted" Text="{Binding NoteText}" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Panel>
+                </c:Card>
+            </c:TileGrid>
+
+            <!-- ============ Spending by category ============ -->
+            <c:Card Header="Spending by category" Subtitle="Biggest first. The trend line shows each month of the period."
+                    IsVisible="{Binding HasSpending}">
+                <c:Card.Actions>
+                    <Button Classes="link" Content="Categories →" Command="{Binding OpenCategoriesCommand}" />
+                </c:Card.Actions>
+                <StackPanel>
+                    <Border Classes="tableHeader" Padding="8,0,8,8">
+                        <Grid ColumnDefinitions="3*,2*,130,104,80,84">
+                            <TextBlock Text="CATEGORY" />
+                            <TextBlock Grid.Column="1" Text="SHARE OF SPENDING" />
+                            <TextBlock Grid.Column="2" Text="{Binding TrendHeader}" Margin="16,0,0,0" />
+                            <TextBlock Grid.Column="3" Text="TOTAL" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="4" Text="PER MONTH" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="5" Text="{Binding ChangeHeader}" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding Categories}" Margin="8,4,8,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReportCategoryRow">
+                                <Grid ColumnDefinitions="3*,2*,130,104,80,84" Margin="0,7">
+                                    <StackPanel Spacing="1" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="muted" Classes.warn="{Binding IsUncategorized}" Text="{Binding GroupName}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" ColumnDefinitions="*,40" VerticalAlignment="Center">
+                                        <ProgressBar Classes="share" Classes.uncategorized="{Binding IsUncategorized}" MinWidth="0"
+                                                     Minimum="0" Maximum="100" Value="{Binding Share}" />
+                                        <TextBlock Grid.Column="1" Classes="muted num" Text="{Binding ShareText}" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <c:Sparkline Grid.Column="2" Values="{Binding Trend}" FromZero="True" Height="26" Margin="16,0,0,0"
+                                                 VerticalAlignment="Center" ToolTip.Tip="{Binding TrendTip}" />
+                                    <TextBlock Grid.Column="3" Classes="num" FontWeight="SemiBold" Text="{Binding TotalText}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Classes="num" Text="{Binding AverageText}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="5" Classes="muted" Text="{Binding ChangeText}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </c:Card>
+
+            <!-- ============ Merchants / largest expenses ============ -->
+            <c:TileGrid MinColumnWidth="420" MaxColumns="2" IsVisible="{Binding HasSpending}">
+                <c:Card Header="Top merchants" Subtitle="Where the most money went">
+                    <ItemsControl ItemsSource="{Binding Merchants}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReportAmountRow">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,7">
+                                    <StackPanel Spacing="1" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="muted" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="1">
+                                        <TextBlock Classes="num" FontWeight="SemiBold" Text="{Binding AmountText}" HorizontalAlignment="Right" />
+                                        <TextBlock Classes="muted" Text="{Binding NoteText}" HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </c:Card>
+
+                <c:Card Header="Largest expenses" Subtitle="The biggest single transactions">
+                    <ItemsControl ItemsSource="{Binding LargestExpenses}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReportExpenseRow">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,7">
+                                    <StackPanel Spacing="1" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Description}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="muted" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="1">
+                                        <TextBlock Classes="num" FontWeight="SemiBold" Text="{Binding AmountText}" HorizontalAlignment="Right" />
+                                        <TextBlock Classes="muted" Text="{Binding DateText}" HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </c:Card>
+            </c:TileGrid>
+
+            <TextBlock Classes="muted" Text="{Binding FooterNote}" TextWrapping="Wrap" IsVisible="{Binding HasData}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

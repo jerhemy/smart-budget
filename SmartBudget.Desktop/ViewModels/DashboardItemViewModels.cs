@@ -101,7 +101,23 @@ public sealed class AccountItemViewModel(AccountOverview a, DateOnly today, Func
     public string Name => a.Name;
     public decimal Balance => a.BalanceCents / 100m;
     public bool IsPositive => Balance > 0;
-    public bool IsNegative => Balance < 0;
+
+    /// <summary>Red only for a bank account below $0. Owing money on a card is what a card is for.</summary>
+    public bool IsNegative => Balance < 0 && !a.IsCreditCard;
+    public bool IsCreditCard => a.IsCreditCard;
+    public bool IsBank => !a.IsCreditCard;
+
+    /// <summary>"$1,204.33" for a bank account; "$677.94 owed" or "$25.00 credit" for a card.</summary>
+    public string BalanceText
+    {
+        get
+        {
+            var c = CultureInfo.CurrentCulture;
+            if (!a.IsCreditCard) return Balance.ToString("C", c);
+            return Balance > 0 ? $"{Balance.ToString("C", c)} credit" : $"{(-Balance).ToString("C", c)} owed";
+        }
+    }
+
     public IReadOnlyList<double> Sparkline { get; } = a.BalanceHistoryCents.Select(c => c / 100.0).ToArray();
 
     public bool IsStale => a.StatementsThrough is { } s && s < today.AddDays(-DashboardService.StaleAfterDays);
@@ -157,6 +173,7 @@ public sealed partial class BalanceTrendItemViewModel : ViewModelBase
     }
 
     public string Name => _trend.AccountName;
+    public bool IsCreditCard => _trend.IsCreditCard;
     public IAsyncRelayCommand OpenCommand { get; }
 
     [ObservableProperty]
@@ -192,7 +209,16 @@ public sealed partial class BalanceTrendItemViewModel : ViewModelBase
         IsValueNegative = last.BalanceCents < 0;
         ValueLabel = !forecast ? "Balance today" : last.Date == _trend.Today ? "Balance today" : $"Projected {Day(last.Date)}";
 
-        if (firstNegative is null)
+        if (_trend.IsCreditCard)
+        {
+            // Below $0 is the amount owed: say what is owed, not that the account "went negative".
+            var owed = Math.Max(0, -last.BalanceCents);
+            Status = owed == 0 ? "Nothing owed" : $"{(owed / 100m).ToString("C0", c)} owed";
+            StatusTone = owed == 0 ? Controls.Tone.Positive : Controls.Tone.Neutral;
+            IsValueNegative = false;
+            ValueLabel = !forecast || last.Date == _trend.Today ? "Balance today" : $"Projected {Day(last.Date)}";
+        }
+        else if (firstNegative is null)
         {
             Status = forecast ? "Stays above $0" : "Stayed above $0";
             StatusTone = Controls.Tone.Positive;
@@ -209,7 +235,10 @@ public sealed partial class BalanceTrendItemViewModel : ViewModelBase
         var changeText = change == 0
             ? "no change"
             : $"{(change > 0 ? "▲" : "▼")} {(Math.Abs(change) / 100m).ToString("C0", c)}";
-        Detail = $"Low {(low.BalanceCents / 100m).ToString("C0", c)} on {Day(low.Date)}  •  {changeText} " +
+        var lowText = _trend.IsCreditCard
+            ? $"Most owed {(Math.Max(0, -low.BalanceCents) / 100m).ToString("C0", c)} on {Day(low.Date)}"
+            : $"Low {(low.BalanceCents / 100m).ToString("C0", c)} on {Day(low.Date)}";
+        Detail = $"{lowText}  •  {changeText} " +
                  (forecast ? $"by {Day(last.Date)}" : $"since {Day(first.Date)}");
         if (forecast && _trend.RecurringCount == 0)
             Detail += "  •  no recurring bills or deposits to forecast from";

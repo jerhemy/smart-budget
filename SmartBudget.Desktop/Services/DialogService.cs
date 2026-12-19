@@ -21,6 +21,9 @@ public interface IDialogService
     Task<string?> PromptAsync(string title, string message, string initialValue);
     Task<string?> PickFolderAsync(string title, string? startPath);
     Task<string?> PickFileAsync(string title, string fileTypeName, IReadOnlyList<string> patterns);
+
+    /// <summary>Asks where to save a new file. Returns null when cancelled.</summary>
+    Task<string?> SaveFileAsync(string title, string suggestedName, string fileTypeName, IReadOnlyList<string> patterns);
 }
 
 public sealed class DialogService(IClassicDesktopStyleApplicationLifetime desktop) : IDialogService
@@ -150,6 +153,21 @@ public sealed class DialogService(IClassicDesktopStyleApplicationLifetime deskto
             FileTypeFilter = [new FilePickerFileType(fileTypeName) { Patterns = patterns }],
         });
         return result.Count > 0 ? result[0].TryGetLocalPath() : null;
+    }
+
+    public async Task<string?> SaveFileAsync(string title, string suggestedName, string fileTypeName, IReadOnlyList<string> patterns)
+    {
+        if (Owner?.StorageProvider is not { } storage) return null;
+
+        var result = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = Path.GetExtension(suggestedName).TrimStart('.'),
+            FileTypeChoices = [new FilePickerFileType(fileTypeName) { Patterns = patterns }],
+            ShowOverwritePrompt = true,
+        });
+        return result?.TryGetLocalPath();
     }
 
     /// <summary>Minimal cross-platform replacement for WinForms' MessageBox.</summary>
