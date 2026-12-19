@@ -1,4 +1,5 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmartBudget.Application.Dashboard;
 
@@ -141,4 +142,76 @@ public sealed class CashFlowRowViewModel(MonthCashFlow m)
     public decimal Net => m.NetCents / 100m;
     public bool IsNetPositive => Net > 0;
     public bool IsNetNegative => Net < 0;
+}
+
+/// <summary>One account's balance chart: the past 12 months, or the next 12 as forecast.</summary>
+public sealed partial class BalanceTrendItemViewModel : ViewModelBase
+{
+    private readonly AccountBalanceTrend _trend;
+
+    public BalanceTrendItemViewModel(AccountBalanceTrend trend, bool forecast, Func<long, Task> onOpen)
+    {
+        _trend = trend;
+        OpenCommand = new AsyncRelayCommand(() => onOpen(trend.AccountId));
+        Show(forecast);
+    }
+
+    public string Name => _trend.AccountName;
+    public IAsyncRelayCommand OpenCommand { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChart))]
+    private IReadOnlyList<Controls.BalanceChartPoint> _points = [];
+
+    /// <summary>Balance at the end of the range: today's, or where the forecast lands.</summary>
+    [ObservableProperty] private string _valueLabel = string.Empty;
+    [ObservableProperty] private decimal _value;
+    [ObservableProperty] private bool _isValueNegative;
+
+    /// <summary>The answer to "does it go under zero, and when".</summary>
+    [ObservableProperty] private string _status = string.Empty;
+    [ObservableProperty] private Controls.Tone _statusTone;
+    [ObservableProperty] private string _detail = string.Empty;
+
+    public bool HasChart => Points.Count >= 2;
+
+    public void Show(bool forecast)
+    {
+        var c = CultureInfo.CurrentCulture;
+        var points = forecast ? _trend.Forecast : _trend.History;
+        Points = points.Select(p => new Controls.BalanceChartPoint(p.Date, p.BalanceCents / 100m, p.IsProjected)).ToArray();
+        if (points.Count == 0) return;
+
+        var first = points[0];
+        var last = points[^1];
+        var low = points.MinBy(p => p.BalanceCents)!;
+        var firstNegative = points.FirstOrDefault(p => p.BalanceCents < 0);
+        static string Day(DateOnly d) => d.ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
+
+        Value = last.BalanceCents / 100m;
+        IsValueNegative = last.BalanceCents < 0;
+        ValueLabel = !forecast ? "Balance today" : last.Date == _trend.Today ? "Balance today" : $"Projected {Day(last.Date)}";
+
+        if (firstNegative is null)
+        {
+            Status = forecast ? "Stays above $0" : "Stayed above $0";
+            StatusTone = Controls.Tone.Positive;
+        }
+        else
+        {
+            Status = firstNegative.Date == first.Date
+                ? (forecast ? "Below $0 today" : $"Below $0 on {Day(first.Date)}")
+                : $"{(forecast ? "Goes" : "Went")} below $0 on {Day(firstNegative.Date)}";
+            StatusTone = Controls.Tone.Negative;
+        }
+
+        var change = last.BalanceCents - first.BalanceCents;
+        var changeText = change == 0
+            ? "no change"
+            : $"{(change > 0 ? "▲" : "▼")} {(Math.Abs(change) / 100m).ToString("C0", c)}";
+        Detail = $"Low {(low.BalanceCents / 100m).ToString("C0", c)} on {Day(low.Date)}  •  {changeText} " +
+                 (forecast ? $"by {Day(last.Date)}" : $"since {Day(first.Date)}");
+        if (forecast && _trend.RecurringCount == 0)
+            Detail += "  •  no recurring bills or deposits to forecast from";
+    }
 }

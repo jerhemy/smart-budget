@@ -231,6 +231,66 @@
                 </c:Card>
             </Grid>
 
+            <!-- ============ Balance per account ============ -->
+            <c:Card Header="Account balances" Subtitle="{Binding BalanceTrendSubtitle}" IsVisible="{Binding HasBalanceTrends}">
+                <c:Card.Actions>
+                    <Border Classes="segmented">
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleButton Theme="{StaticResource Segment}" Content="Past 12 months"
+                                          IsChecked="{Binding ShowBalanceHistory, Mode=OneWay}"
+                                          Command="{Binding SetShowBalanceForecastCommand}" CommandParameter="False" />
+                            <ToggleButton Theme="{StaticResource Segment}" Content="Next 12 months"
+                                          IsChecked="{Binding ShowBalanceForecast, Mode=OneWay}"
+                                          Command="{Binding SetShowBalanceForecastCommand}" CommandParameter="True"
+                                          ToolTip.Tip="Forecast from recurring bills and deposits" />
+                        </StackPanel>
+                    </Border>
+                </c:Card.Actions>
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <c:ChartSwatch BrushKey="Chart1Brush" />
+                            <TextBlock Classes="muted" Text="Balance" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <c:ChartSwatch BrushKey="ChartSpendingBrush" />
+                            <TextBlock Classes="muted" Text="Below $0" />
+                        </StackPanel>
+                        <TextBlock Classes="muted" Text="Dashed line = projected, not yet in a statement" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding BalanceTrends}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><c:TileGrid MinColumnWidth="460" MaxColumns="2" Spacing="24" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BalanceTrendItemViewModel">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel Spacing="1">
+                                            <Button Classes="link" Content="{Binding Name}" Command="{Binding OpenCommand}"
+                                                    HorizontalAlignment="Left" ToolTip.Tip="Open account calendar" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Classes="money" FontSize="17" FontWeight="SemiBold"
+                                                           Classes.negative="{Binding IsValueNegative}"
+                                                           Text="{Binding Value, StringFormat='{}{0:C}'}" />
+                                                <TextBlock Classes="muted" Text="{Binding ValueLabel}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <c:Badge Grid.Column="1" Text="{Binding Status}" Tone="{Binding StatusTone}" VerticalAlignment="Top" />
+                                    </Grid>
+                                    <Panel Height="200">
+                                        <c:BalanceChart Points="{Binding Points}" IsVisible="{Binding HasChart}" />
+                                        <c:EmptyState IconKind="TrendUp" Message="Nothing to forecast yet. Import a statement for this account."
+                                                      IsVisible="{Binding !HasChart}" />
+                                    </Panel>
+                                    <TextBlock Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </c:Card>
+
             <!-- ============ Spending / Upcoming / Accounts ============ -->
             <c:TileGrid MinColumnWidth="330" MaxColumns="3">
 

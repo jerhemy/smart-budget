@@ -74,6 +74,26 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
     [ObservableProperty] private bool _isFirstRun;
     [ObservableProperty] private string _transfersNote = string.Empty;
 
+    // ---- Balance per account ----
+    public ObservableCollection<BalanceTrendItemViewModel> BalanceTrends { get; } = [];
+
+    /// <summary>Balance charts show the next 12 months (forecast) instead of the past 12.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowBalanceHistory), nameof(BalanceTrendSubtitle))]
+    private bool _showBalanceForecast = true;
+
+    public bool ShowBalanceHistory => !ShowBalanceForecast;
+    public bool HasBalanceTrends => BalanceTrends.Count > 0;
+
+    public string BalanceTrendSubtitle => ShowBalanceForecast
+        ? "Next 12 months, from your recurring bills and deposits"
+        : "Past 12 months, day by day";
+
+    partial void OnShowBalanceForecastChanged(bool value)
+    {
+        foreach (var t in BalanceTrends) t.Show(value);
+    }
+
     // ---- Panels ----
     public ObservableCollection<InsightItemViewModel> Insights { get; } = [];
     public ObservableCollection<UpcomingItemViewModel> Upcoming { get; } = [];
@@ -237,6 +257,8 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
 
         Reset(Accounts, s.Accounts.Select(a => new AccountItemViewModel(a, today, OpenAccountAsync)));
         Reset(Recent, s.Recent.Select(t => new RecentItemViewModel(t, OpenTransactionAsync)));
+        Reset(BalanceTrends, s.BalanceTrends.Select(t => new BalanceTrendItemViewModel(t, ShowBalanceForecast, OpenAccountAsync)));
+        OnPropertyChanged(nameof(HasBalanceTrends));
 
         OnPropertyChanged(nameof(HasInsights));
         OnPropertyChanged(nameof(HasUpcoming));
@@ -250,6 +272,9 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
 
     [RelayCommand]
     private void SetShowMerchants(string value) => ShowMerchants = bool.Parse(value);
+
+    [RelayCommand]
+    private void SetShowBalanceForecast(string value) => ShowBalanceForecast = bool.Parse(value);
 
     [RelayCommand]
     private Task OpenRecurringAsync() => navigator.NavigateToAsync(PageKey.Recurring, new NavigationContext());
