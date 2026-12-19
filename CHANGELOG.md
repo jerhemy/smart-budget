@@ -1,3 +1,9 @@
+## [0.5.0](https://github.com/jerhemy/smart-budget/compare/v0.4.0...v0.5.0) (2026-12-19)
+
+### Features
+
+* move account detail to an Accounts page and trim the dashboard ([#12](https://github.com/jerhemy/smart-budget/issues/12)) ([8e1c3cd](https://github.com/jerhemy/smart-budget/commit/8e1c3cd7eb37241cf9082dbb76e8519f53bb021b))
+
 ## [0.4.0](https://github.com/jerhemy/smart-budget/compare/v0.3.0...v0.4.0) (2026-12-19)
 
 ### Features
