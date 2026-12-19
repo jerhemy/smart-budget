@@ -101,6 +101,46 @@ public sealed class SqliteRepositoryTests : IDisposable
     }
 
     [Theory]
+    [InlineData("CC||4111111111111111|CREDITCARD", true)]
+    [InlineData("BANK|111|555000111|CREDITLINE", true)]   // a line of credit arrives as a bank statement
+    [InlineData("BANK|111|555000111|creditline", true)]
+    [InlineData("BANK|111|789|CHECKING", false)]
+    [InlineData("BANK|111|789|SAVINGS", false)]
+    [InlineData("BANK|111|789|MONEYMRKT", false)]
+    [InlineData(null, false)]                              // not created by an import
+    [InlineData("garbage", false)]
+    public void Credit_cards_and_lines_of_credit_are_recognised_from_the_bank_identity(string? externalKey, bool isCard)
+    {
+        var account = new Domain.Accounts.Account { Name = "Mine", CurrencyCode = "USD", ExternalKey = externalKey };
+        Assert.Equal(isCard, account.IsCreditCard);
+        Assert.Null(account.KindOverride);
+    }
+
+    [Fact]
+    public async Task The_users_choice_of_account_kind_overrides_the_statement_type_until_cleared()
+    {
+        var line = await _accounts.CreateForImportAsync("CREDITLINE - *****0111", "BANK|111|555000111|CREDITLINE", default);
+        var checking = await _accounts.CreateForImportAsync("CHECKING - *****6789", "BANK|111|123456789|CHECKING", default);
+        Assert.True(line.IsCreditCard);
+        Assert.False(checking.IsCreditCard);
+
+        Assert.True(await _accounts.SetKindAsync(line.Id, Domain.Accounts.AccountKind.Bank, default));
+        Assert.True(await _accounts.SetKindAsync(checking.Id, Domain.Accounts.AccountKind.CreditCard, default));
+        Assert.False(await _accounts.SetKindAsync(999, Domain.Accounts.AccountKind.Bank, default));
+
+        var all = await _accounts.GetAllAsync(default);
+        Assert.False(all.Single(a => a.Id == line.Id).IsCreditCard);
+        Assert.True(all.Single(a => a.Id == checking.Id).IsCreditCard);
+        Assert.True((await _accounts.GetByExternalKeyAsync("BANK|111|123456789|CHECKING", default))!.IsCreditCard);
+
+        // Clearing the choice goes back to what the statements say.
+        Assert.True(await _accounts.SetKindAsync(line.Id, null, default));
+        var cleared = await _accounts.GetByIdAsync(line.Id, default);
+        Assert.Null(cleared!.KindOverride);
+        Assert.True(cleared.IsCreditCard);
+    }
+
+    [Theory]
     [InlineData("CC||4111111111111111|CREDITCARD", "CREDITCARD - ************1111")]
     [InlineData("BANK|111|789|SAVINGS", "SAVINGS - 789")] // short numbers aren't masked
     [InlineData(null, null)]                              // not created by an import

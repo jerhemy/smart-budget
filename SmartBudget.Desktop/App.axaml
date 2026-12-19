@@ -8,13 +8,13 @@
     <!-- Page view-models are rendered by these views when placed in a ContentControl. -->
     <Application.DataTemplates>
         <DataTemplate DataType="vm:DashboardViewModel"><views:DashboardView /></DataTemplate>
+        <DataTemplate DataType="vm:ReportsViewModel"><views:ReportsView /></DataTemplate>
         <DataTemplate DataType="vm:TransactionsViewModel"><views:TransactionsView /></DataTemplate>
         <DataTemplate DataType="vm:ImportViewModel"><views:ImportView /></DataTemplate>
         <DataTemplate DataType="vm:RecurringViewModel"><views:RecurringView /></DataTemplate>
         <DataTemplate DataType="vm:CategoriesViewModel"><views:CategoriesView /></DataTemplate>
         <DataTemplate DataType="vm:BudgetsViewModel"><views:BudgetsView /></DataTemplate>
         <DataTemplate DataType="vm:SettingsViewModel"><views:SettingsView /></DataTemplate>
-        <DataTemplate DataType="vm:GalleryViewModel"><views:GalleryView /></DataTemplate>
     </Application.DataTemplates>
 
     <!--

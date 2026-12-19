@@ -22,6 +22,10 @@ public interface IAccountRepository
     /// <returns>False if there was no such account.</returns>
     Task<bool> RenameAsync(long accountId, string name, CancellationToken ct);
 
+    /// <summary>Sets the user's choice of account kind; null goes back to what the statements say.</summary>
+    /// <returns>False if there was no such account.</returns>
+    Task<bool> SetKindAsync(long accountId, AccountKind? kind, CancellationToken ct);
+
     Task<int> CountTransactionsAsync(long accountId, CancellationToken ct);
 
     /// <summary>Permanently deletes the account and every record that belongs to it.</summary>

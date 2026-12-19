@@ -14,8 +14,8 @@
     <StreamGeometry x:Key="Icon.Repeat">M17 2l4 4-4 4 M3 11v-1a4 4 0 0 1 4-4h14 M7 22l-4-4 4-4 M21 13v1a4 4 0 0 1-4 4H3</StreamGeometry>
     <StreamGeometry x:Key="Icon.Upload">M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12</StreamGeometry>
     <StreamGeometry x:Key="Icon.Settings">M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Download">M12 3v12 M7 10l5 5 5-5 M5 21h14</StreamGeometry>
     <StreamGeometry x:Key="Icon.Report">M3 3v18h18 M8 17v-5 M13 17V8 M18 17v-8</StreamGeometry>
-    <StreamGeometry x:Key="Icon.Layers">M12 2l9 5-9 5-9-5z M3 12l9 5 9-5 M3 17l9 5 9-5</StreamGeometry>
     <StreamGeometry x:Key="Icon.Calendar">M8 2v4 M16 2v4 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M3 10h18</StreamGeometry>
     <StreamGeometry x:Key="Icon.Folder">M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z</StreamGeometry>
     <StreamGeometry x:Key="Icon.File">M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z M14 2v5h6 M8 13h8 M8 17h8</StreamGeometry>

@@ -26,6 +26,7 @@ public static class ServiceRegistration
         services.AddSingleton<DashboardService>();
         services.AddSingleton<CategoryService>();
         services.AddSingleton<BudgetService>();
+        services.AddSingleton<ReportService>();
         services.AddSqlite();
 
         // Shell + pages. Pages are singletons so they keep state between visits.
@@ -35,13 +36,13 @@ public static class ServiceRegistration
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<INavigator>(sp => sp.GetRequiredService<ShellViewModel>());
         services.AddSingleton<DashboardViewModel>();
+        services.AddSingleton<ReportsViewModel>();
         services.AddSingleton<TransactionsViewModel>();
         services.AddSingleton<ImportViewModel>();
         services.AddSingleton<RecurringViewModel>();
         services.AddSingleton<CategoriesViewModel>();
         services.AddSingleton<BudgetsViewModel>();
         services.AddSingleton<SettingsViewModel>();
-        services.AddSingleton<GalleryViewModel>();
 
         return services.BuildServiceProvider();
     }

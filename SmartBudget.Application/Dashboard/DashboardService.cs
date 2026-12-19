@@ -15,7 +15,11 @@ public sealed record AccountOverview(
     long BalanceCents,
     long Change30Cents,
     DateOnly? StatementsThrough,
-    IReadOnlyList<long> BalanceHistoryCents);
+    IReadOnlyList<long> BalanceHistoryCents)
+{
+    /// <summary>A credit card or line of credit: the balance is what is owed.</summary>
+    public bool IsCreditCard { get; init; }
+}
 
 public sealed record UpcomingItem(DateOnly Date, string Name, long AccountId, string AccountName, long AmountCents, RecurringCadence Cadence);
 
@@ -127,7 +131,7 @@ public sealed class DashboardService(
                 points[i] = await BalanceBefore(asOfMonth.AddMonths(i - 5));
             points[6] = await BalanceBefore(asOf.AddDays(1));
 
-            overviews.Add(new AccountOverview(a.Id, a.Name, balance, change30, horizons[a.Id], points));
+            overviews.Add(new AccountOverview(a.Id, a.Name, balance, change30, horizons[a.Id], points) { IsCreditCard = a.IsCreditCard });
 
             // Daily balance a year back and a year ahead. Recurring items are only projected for
             // MaxForecastMonths past the last statement, so the line stops there instead of going flat.
@@ -142,7 +146,10 @@ public sealed class DashboardService(
             trends.Add(new AccountBalanceTrend(
                 a.Id, a.Name, today,
                 BalanceTrend.Build(await BalanceBefore(trendStart), trendStart, trendEnd, Min(horizons[a.Id] ?? today, today), changes),
-                recurringSnapshot.Series.Count(x => x.IsForecast)));
+                recurringSnapshot.Series.Count(x => x.IsForecast))
+            {
+                IsCreditCard = a.IsCreditCard,
+            });
         }
 
         var resolver = await categories.GetResolverAsync(snapshots.Select(s => s.Snapshot), ct);
@@ -182,8 +189,22 @@ public sealed class DashboardService(
 
         var expectedIncome = BuildExpectedIncome(marked, snapshots, refMonth);
 
+        // An overdraft is cash running out. Money owed on a card must not set that warning off, so with cards
+        // present it is judged on the bank accounts alone.
+        ForecastSummary? cashForecast = null;
+        if (all.Any(a => a.IsCreditCard))
+        {
+            var banks = all.Select((a, i) => (Account: a, Index: i)).Where(x => !x.Account.IsCreditCard).ToArray();
+            cashForecast = await BuildForecastAsync(
+                banks.Select(x => x.Account.Id).ToArray(),
+                banks.Select(x => snapshots[x.Index]).ToList(),
+                today,
+                overviews.Where(o => !o.IsCreditCard).Sum(o => o.BalanceCents),
+                ct);
+        }
+
         var insights = BuildInsights(today, referenceDate, overviews, forecast, thisPeriod, prevPeriod,
-            averageSpending, marked, snapshots, uncategorized, budget, expectedIncome);
+            averageSpending, marked, snapshots, uncategorized, budget, expectedIncome, cashForecast);
 
         return new DashboardSnapshot(
             today, referenceDate, totalBalance, history, forecast, overviews,
@@ -277,15 +298,16 @@ public sealed class DashboardService(
         IReadOnlyList<(string AccountName, RecurringSnapshot Snapshot)> recurringByAccount,
         int uncategorizedCount = 0,
         BudgetMonth? budget = null,
-        ExpectedIncome? expectedIncome = null)
+        ExpectedIncome? expectedIncome = null,
+        ForecastSummary? cashForecast = null)
     {
         var c = CultureInfo.CurrentCulture;
         string Money(long cents) => (cents / 100m).ToString("C", c);
         var monthName = referenceDate.ToString("MMMM", c);
         var list = new List<Insight>();
 
-        // 1. Projected overdraft
-        var daily = forecast.DailyCents;
+        // 1. Projected overdraft: bank accounts only when there are credit cards, whose balances are debt by design.
+        var daily = (cashForecast ?? forecast).DailyCents;
         var firstNegative = Enumerable.Range(0, daily.Count).FirstOrDefault(i => daily[i] < 0, -1);
         if (firstNegative >= 0)
         {
@@ -293,7 +315,7 @@ public sealed class DashboardService(
             list.Add(new Insight(
                 firstNegative <= UpcomingDays ? InsightSeverity.Critical : InsightSeverity.Warning,
                 firstNegative == 0 ? "Projected balance is already negative" : $"Balance projected to go negative in {firstNegative} days",
-                $"Combined balance drops below zero around {today.AddDays(firstNegative):MMM d} and bottoms out at {Money(low)}. " +
+                $"{(cashForecast is null ? "Combined balance" : "The balance of your bank accounts")} drops below zero around {today.AddDays(firstNegative):MMM d} and bottoms out at {Money(low)}. " +
                 "Forecasts only include recurring items.",
                 InsightAction.Recurring));
         }

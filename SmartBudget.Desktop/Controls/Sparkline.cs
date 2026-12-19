@@ -12,7 +12,20 @@ public sealed class Sparkline : DrawnControl
     public static readonly StyledProperty<IBrush?> StrokeProperty =
         AvaloniaProperty.Register<Sparkline, IBrush?>(nameof(Stroke));
 
-    static Sparkline() => AffectsRender<Sparkline>(ValuesProperty, StrokeProperty);
+    /// <summary>
+    /// Scale from zero instead of from the smallest value, so the height of the line shows how big the values
+    /// are and a small wobble in a steady series does not look like a swing. For amounts; leave off for balances.
+    /// </summary>
+    public static readonly StyledProperty<bool> FromZeroProperty =
+        AvaloniaProperty.Register<Sparkline, bool>(nameof(FromZero));
+
+    static Sparkline() => AffectsRender<Sparkline>(ValuesProperty, StrokeProperty, FromZeroProperty);
+
+    public bool FromZero
+    {
+        get => GetValue(FromZeroProperty);
+        set => SetValue(FromZeroProperty, value);
+    }
 
     public IReadOnlyList<double>? Values
     {
@@ -36,8 +49,8 @@ public sealed class Sparkline : DrawnControl
         var h = Bounds.Height - inset * 2;
         if (w <= 0 || h <= 0) return;
 
-        var min = values.Min();
-        var max = values.Max();
+        var min = FromZero ? Math.Min(0, values.Min()) : values.Min();
+        var max = FromZero ? Math.Max(0, values.Max()) : values.Max();
         if (max == min) max = min + 1;
 
         var points = new Point[values.Count];

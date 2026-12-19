@@ -1,3 +1,4 @@
+using SmartBudget.Domain.Accounts;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -38,7 +39,33 @@ public sealed partial class TransactionsViewModel(
     [ObservableProperty] private string _accountName = string.Empty;
 
     /// <summary>The bank's label for a renamed account ("CHECKING - *****6789"); null when the name is still the original.</summary>
-    [ObservableProperty] private string? _originalAccountName;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeaderSubtitle))]
+    private string? _originalAccountName;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeaderSubtitle))]
+    private bool _isCreditCard;
+
+    /// <summary>Under the account name: "Credit card", the name it was imported as when renamed, or both.</summary>
+    public string? HeaderSubtitle => (IsCreditCard, OriginalAccountName) switch
+    {
+        (true, { } original) => $"Credit card  •  {original}",
+        (true, null) => "Credit card",
+        (false, var original) => original,
+    };
+
+    // ---- Account settings: how this account is treated ----
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsKindAutomatic), nameof(IsKindBank), nameof(IsKindCreditCard))]
+    private AccountKind? _kindSetting;
+
+    public bool IsKindAutomatic => KindSetting is null;
+    public bool IsKindBank => KindSetting == AccountKind.Bank;
+    public bool IsKindCreditCard => KindSetting == AccountKind.CreditCard;
+
+    /// <summary>What "Automatic" currently resolves to, e.g. "Automatic: credit card, from the statement type".</summary>
+    [ObservableProperty] private string _detectedKindText = string.Empty;
     [ObservableProperty] private int _rowCount = 5;
 
     /// <summary>Shown above the grid when the month contains projected (forecast) days.</summary>
@@ -76,6 +103,7 @@ public sealed partial class TransactionsViewModel(
         var account = await accounts.GetByIdAsync(_accountId.Value, CancellationToken.None);
         AccountName = account?.Name ?? "Transactions";
         OriginalAccountName = account is { IsRenamed: true } ? account.OriginalName : null;
+        ShowAccountKind(account);
 
         SelectedDay = null;
         if (context.Payload is FocusDate focus)
@@ -138,6 +166,9 @@ public sealed partial class TransactionsViewModel(
             Days.Add(inMonth && lookup.TryGetValue(date, out var data)
                 ? new CalendarDayViewModel(date, true, date == today, IsForecastDate(date), data.EndingBalanceCents,
                     data.DepositsCents, data.ChargesCents, data.Transactions, Categorize, SelectDay)
+                {
+                    IsCreditCard = IsCreditCard,
+                }
                 : new CalendarDayViewModel(date, inMonth, date == today, false, null, 0, 0, [], Categorize, SelectDay));
         }
 
@@ -290,6 +321,46 @@ public sealed partial class TransactionsViewModel(
         {
             AppLog.Error("Transactions", "Caught exception", ex);
             await dialogs.ShowErrorAsync("Error renaming account", ex.Message);
+        }
+    }
+
+    private void ShowAccountKind(Account? account)
+    {
+        IsCreditCard = account is { IsCreditCard: true };
+        KindSetting = account?.KindOverride;
+        DetectedKindText = account is null
+            ? string.Empty
+            : account.DetectedKind == AccountKind.CreditCard
+                ? "Automatic currently means credit card: its statements are for a credit card or line of credit."
+                : "Automatic currently means bank account: that is what its statements say.";
+    }
+
+    /// <param name="kind">"Bank", "CreditCard", or "Automatic" to follow the statement type again.</param>
+    [RelayCommand]
+    private async Task SetAccountKindAsync(string kind)
+    {
+        if (_accountId is not { } id) return;
+
+        try
+        {
+            AccountKind? chosen = Enum.TryParse<AccountKind>(kind, out var k) ? k : null;
+            if (chosen == KindSetting) return;
+
+            await accounts.SetKindAsync(id, chosen, CancellationToken.None);
+            if (_accountId == id)
+            {
+                ShowAccountKind(await accounts.GetByIdAsync(id, CancellationToken.None));
+
+                // Day balances are coloured by kind, so redraw the month and keep the open day open.
+                if (SelectedDay is { } day) await JumpToDayAsync(day.Date, transactionId: null);
+                else await LoadMonthAsync(DisplayedMonth);
+            }
+            appState.NotifyAccountsChanged(); // the sidebar lists bank accounts and credit cards apart
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Transactions", "Caught exception", ex);
+            await dialogs.ShowErrorAsync("Error changing the account type", ex.Message);
         }
     }
 

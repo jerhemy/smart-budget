@@ -70,6 +70,8 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
     public ObservableCollection<CashFlowRowViewModel> CashFlowRows { get; } = [];
     [ObservableProperty] private bool _showCashFlowTable;
     [ObservableProperty] private string _cashFlowSummary = string.Empty;
+    [ObservableProperty] private string _balanceBreakdown = string.Empty;
+    [ObservableProperty] private string _accountsSubtitle = "Balance today  •  6-month trend to last statement";
     [ObservableProperty] private bool _hasCashFlow;
     [ObservableProperty] private bool _isFirstRun;
     [ObservableProperty] private string _transfersNote = string.Empty;
@@ -149,6 +151,17 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
         CurrentCard.FooterText = delta == 0 ? "No change this month" : $"{(delta > 0 ? "▲" : "▼")} {Money(Math.Abs(delta))} since {today:MMM} 1";
         CurrentCard.IsFooterUp = delta > 0;
         CurrentCard.IsFooterDown = delta < 0;
+
+        // With cards in the mix the headline is cash minus what is owed; show both halves.
+        var cards = s.Accounts.Where(a => a.IsCreditCard).ToArray();
+        var owed = -cards.Sum(a => a.BalanceCents);
+        AccountsSubtitle = cards.Length == 0
+            ? "Balance today  •  6-month trend to last statement"
+            : "Bank accounts, then credit cards  •  6-month trend";
+        BalanceBreakdown = cards.Length == 0
+            ? string.Empty
+            : $"Cash {Money(s.TotalBalanceCents + owed, "C0")}  •  " +
+              (owed >= 0 ? $"cards owed {Money(owed, "C0")}" : $"card credit {Money(-owed, "C0")}");
 
         // Forecast card
         var daily = s.Forecast.DailyCents;
@@ -255,7 +268,7 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
 
         BuildBudgets(s.Budget);
 
-        Reset(Accounts, s.Accounts.Select(a => new AccountItemViewModel(a, today, OpenAccountAsync)));
+        Reset(Accounts, s.Accounts.OrderBy(a => a.IsCreditCard).Select(a => new AccountItemViewModel(a, today, OpenAccountAsync)));
         Reset(Recent, s.Recent.Select(t => new RecentItemViewModel(t, OpenTransactionAsync)));
         Reset(BalanceTrends, s.BalanceTrends.Select(t => new BalanceTrendItemViewModel(t, ShowBalanceForecast, OpenAccountAsync)));
         OnPropertyChanged(nameof(HasBalanceTrends));

@@ -120,6 +120,29 @@ public class DashboardAnalyticsTests
         Assert.Equal(insights.OrderBy(i => i.Severity), insights);
     }
 
+    [Fact]
+    public void Money_owed_on_a_card_does_not_raise_the_overdraft_warning()
+    {
+        var today = new DateOnly(2025, 6, 20);
+        var accounts = new[]
+        {
+            new AccountOverview(1, "Checking", 50_000, 0, today, [50_000]),
+            new AccountOverview(2, "Line of credit", -300_000, 0, today, [-300_000]) { IsCreditCard = true },
+        };
+        var combined = new ForecastSummary(Enumerable.Repeat(-250_000L, 91).ToArray(), 0, today); // cash minus debt
+        var cash = new ForecastSummary(Enumerable.Repeat(50_000L, 91).ToArray(), 0, today);
+        var period = new PeriodSummary(new(2025, 6, 1), today, 200_000, 100_000);
+
+        IReadOnlyList<Insight> Build(ForecastSummary? cashForecast) => DashboardService.BuildInsights(
+            today, today, accounts, combined, period, period, 100_000, [], [], cashForecast: cashForecast);
+
+        Assert.DoesNotContain(Build(cash), i => i.Title.Contains("negative"));
+
+        // The bank accounts running dry still does.
+        var dry = new ForecastSummary(Enumerable.Range(0, 91).Select(i => 50_000L - i * 2_000L).ToArray(), 0, today);
+        Assert.Contains(Build(dry), i => i.Title.Contains("negative in 26 days") && i.Detail.Contains("bank accounts"));
+    }
+
     // ---- Expected deposits for the rest of the month ----
 
     private static readonly DateOnly Horizon = new(2025, 6, 18);

@@ -19,7 +19,8 @@ public class AccountRepository(SqliteConnectionFactory factory) : IAccountReposi
                   currency_code AS CurrencyCode,
                   is_active AS IsActive,
                   created_utc AS CreatedUtc,
-                  external_key AS ExternalKey
+                  external_key AS ExternalKey,
+                  kind AS Kind
            FROM accounts
            ORDER BY name;
         """;
@@ -39,7 +40,8 @@ public class AccountRepository(SqliteConnectionFactory factory) : IAccountReposi
                   currency_code AS CurrencyCode,
                   is_active AS IsActive,
                   created_utc AS CreatedUtc,
-                  external_key AS ExternalKey
+                  external_key AS ExternalKey,
+                  kind AS Kind
            FROM accounts
            WHERE id = @accountId
            LIMIT 1;
@@ -58,7 +60,8 @@ public class AccountRepository(SqliteConnectionFactory factory) : IAccountReposi
                   currency_code AS CurrencyCode,
                   is_active AS IsActive,
                   created_utc AS CreatedUtc,
-                  external_key AS ExternalKey
+                  external_key AS ExternalKey,
+                  kind AS Kind
            FROM accounts
            WHERE external_key = @externalKey
            LIMIT 1;
@@ -98,7 +101,7 @@ public class AccountRepository(SqliteConnectionFactory factory) : IAccountReposi
             VALUES (@accountName, @externalKey)
             RETURNING id, name AS Name, opening_balance_cents AS OpeningBalanceCents,
                       currency_code AS CurrencyCode, is_active AS IsActive,
-                      created_utc AS CreatedUtc, external_key AS ExternalKey;
+                      created_utc AS CreatedUtc, external_key AS ExternalKey, kind AS Kind;
         """;
 
         using var conn = factory.CreateOpenConnection();
@@ -112,6 +115,14 @@ public class AccountRepository(SqliteConnectionFactory factory) : IAccountReposi
 
         using var conn = factory.CreateOpenConnection();
         return await conn.ExecuteAsync(new CommandDefinition(sql, new { accountId, name }, cancellationToken: ct)) > 0;
+    }
+
+    public async Task<bool> SetKindAsync(long accountId, AccountKind? kind, CancellationToken ct)
+    {
+        const string sql = "UPDATE accounts SET kind = @kind WHERE id = @accountId;";
+
+        using var conn = factory.CreateOpenConnection();
+        return await conn.ExecuteAsync(new CommandDefinition(sql, new { accountId, kind = kind?.ToString() }, cancellationToken: ct)) > 0;
     }
 
     public async Task<int> CountTransactionsAsync(long accountId, CancellationToken ct)

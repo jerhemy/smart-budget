@@ -49,7 +49,10 @@
                             ValueTone="{Binding CurrentCard.ValueTone}"
                             Delta="{Binding CurrentCard.FooterText}" DeltaTone="{Binding CurrentCard.FooterTone}"
                             Trend="{Binding CurrentCard.Sparkline}"
-                            ToolTip.Tip="{Binding CurrentCard.Subtitle}" />
+                            ToolTip.Tip="{Binding CurrentCard.Subtitle}">
+                    <TextBlock Classes="muted" Text="{Binding BalanceBreakdown}" TextWrapping="Wrap"
+                               IsVisible="{Binding BalanceBreakdown, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </c:StatTile>
 
                 <c:StatTile Label="Projected in 30 days" IconKind="TrendUp"
                             Value="{Binding ForecastCard.Value, StringFormat='{}{0:C}'}"
@@ -411,7 +414,7 @@
                 </c:Card>
 
                 <!-- Accounts -->
-                <c:Card Header="Accounts" Subtitle="Balance today  •  6-month trend to last statement">
+                <c:Card Header="Accounts" Subtitle="{Binding AccountsSubtitle}">
                     <Panel>
                         <c:EmptyState IconKind="Bank" Title="No accounts yet"
                                       Message="Import a statement and its account appears here."
@@ -426,13 +429,16 @@
                                         <Grid ColumnDefinitions="Auto,*,76" RowDefinitions="Auto,Auto">
                                             <Border Classes="iconBadge neutral" Width="34" Height="34" Margin="0,0,12,0"
                                                     VerticalAlignment="Top" CornerRadius="{StaticResource RadiusMd}">
-                                                <c:Icon Data="{StaticResource Icon.Bank}" />
+                                                <Panel>
+                                                    <c:Icon Data="{StaticResource Icon.Bank}" IsVisible="{Binding IsBank}" />
+                                                    <c:Icon Data="{StaticResource Icon.Card}" IsVisible="{Binding IsCreditCard}" />
+                                                </Panel>
                                             </Border>
                                             <StackPanel Grid.Column="1" Spacing="1">
                                                 <TextBlock Classes="secondary" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Classes="money" FontSize="17" FontWeight="SemiBold"
                                                            Classes.negative="{Binding IsNegative}"
-                                                           Text="{Binding Balance, StringFormat='{}{0:C}'}" />
+                                                           Text="{Binding BalanceText}" />
                                             </StackPanel>
                                             <c:Sparkline Grid.Column="2" Values="{Binding Sparkline}" Height="34" Margin="8,2,0,0" />
                                             <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,4,0,0">

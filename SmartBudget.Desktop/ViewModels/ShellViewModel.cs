@@ -70,13 +70,21 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
             {
                 new NavHeaderViewModel("Overview"),
                 Item("dashboard", "Dashboard", "Dashboard", NavActionKind.Dashboard),
-                Item("reports", "Reports", "Report"),
+                Item("reports", "Reports", "Report", NavActionKind.Reports),
             };
 
-            if (accounts.Count > 0)
+            // Money you hold and money you owe are listed apart.
+            var banks = accounts.Where(a => !a.IsCreditCard).ToArray();
+            var cards = accounts.Where(a => a.IsCreditCard).ToArray();
+            if (banks.Length > 0)
             {
                 entries.Add(new NavHeaderViewModel("Accounts"));
-                entries.AddRange(accounts.Select(a => Item($"{a.Id}", a.Name, "Bank", NavActionKind.Account, a.Id)));
+                entries.AddRange(banks.Select(a => Item($"{a.Id}", a.Name, "Bank", NavActionKind.Account, a.Id)));
+            }
+            if (cards.Length > 0)
+            {
+                entries.Add(new NavHeaderViewModel("Credit cards"));
+                entries.AddRange(cards.Select(a => Item($"{a.Id}", a.Name, "Card", NavActionKind.Account, a.Id)));
             }
 
             entries.Add(new NavHeaderViewModel("Plan"));
@@ -87,9 +95,6 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
             entries.Add(Item("import", "Import statements", "Upload", NavActionKind.Import));
             entries.Add(new NavHeaderViewModel("App"));
             entries.Add(Item("settings", "Settings", "Settings", NavActionKind.Settings));
-#if DEBUG
-            entries.Add(Item("gallery", "Design system", "Layers", NavActionKind.Gallery));
-#endif
 
             NavEntries.Clear();
             foreach (var e in entries)
@@ -111,13 +116,13 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
         var navigated = item.Kind switch
         {
             NavActionKind.Dashboard => await NavigateAsync(PageKey.Dashboard, new NavigationContext()),
+            NavActionKind.Reports => await NavigateAsync(PageKey.Reports, new NavigationContext()),
             NavActionKind.Import => await NavigateAsync(PageKey.Import, new NavigationContext()),
             NavActionKind.Account => await NavigateAsync(PageKey.Transactions, new NavigationContext(AccountId: _lastAccountId = (long)item.Payload!)),
             NavActionKind.Recurring => await NavigateAsync(PageKey.Recurring, new NavigationContext(AccountId: _lastAccountId)),
             NavActionKind.Categories => await NavigateAsync(PageKey.Categories, new NavigationContext()),
             NavActionKind.Budgets => await NavigateAsync(PageKey.Budgets, new NavigationContext()),
             NavActionKind.Settings => await NavigateAsync(PageKey.Settings, new NavigationContext()),
-            NavActionKind.Gallery => await NavigateAsync(PageKey.Gallery, new NavigationContext()),
             _ => false,
         };
 
@@ -142,6 +147,7 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
         _selectedNavId = key switch
         {
             PageKey.Dashboard => "dashboard",
+            PageKey.Reports => "reports",
             PageKey.Import => "import",
             PageKey.Recurring => "recurring",
             PageKey.Categories => "categories",
@@ -179,13 +185,13 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
     private PageViewModel GetPage(PageKey key) => key switch
     {
         PageKey.Dashboard => _services.GetRequiredService<DashboardViewModel>(),
+        PageKey.Reports => _services.GetRequiredService<ReportsViewModel>(),
         PageKey.Transactions => _services.GetRequiredService<TransactionsViewModel>(),
         PageKey.Import => _services.GetRequiredService<ImportViewModel>(),
         PageKey.Recurring => _services.GetRequiredService<RecurringViewModel>(),
         PageKey.Categories => _services.GetRequiredService<CategoriesViewModel>(),
         PageKey.Budgets => _services.GetRequiredService<BudgetsViewModel>(),
         PageKey.Settings => _services.GetRequiredService<SettingsViewModel>(),
-        PageKey.Gallery => _services.GetRequiredService<GalleryViewModel>(),
         _ => throw new InvalidOperationException($"No page registered for {key}"),
     };
 }
