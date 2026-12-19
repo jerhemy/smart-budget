@@ -6,6 +6,7 @@
         Use <c:Icon Data="{StaticResource Icon.Calendar}" /> or <c:Icon Kind="Calendar" />.
     -->
     <StreamGeometry x:Key="Icon.Dashboard">M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Globe">M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z M2 12h20 M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20z</StreamGeometry>
     <StreamGeometry x:Key="Icon.Bank">M3 21h18 M6 17v-6 M10 17v-6 M14 17v-6 M18 17v-6 M4 8l8-5 8 5z</StreamGeometry>
     <StreamGeometry x:Key="Icon.Card">M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M2 10h20</StreamGeometry>
     <StreamGeometry x:Key="Icon.Wallet">M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v3 M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3 M21 12h-3a2 2 0 0 0 0 4h3z</StreamGeometry>

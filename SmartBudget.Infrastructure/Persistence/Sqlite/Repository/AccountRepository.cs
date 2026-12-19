@@ -21,7 +21,8 @@ public class AccountRepository(SqliteConnectionFactory factory) : IAccountReposi
                   created_utc AS CreatedUtc,
                   external_key AS ExternalKey,
                   kind AS Kind,
-                  credit_limit_cents AS CreditLimitCents
+                  credit_limit_cents AS CreditLimitCents,
+                  website_url AS WebsiteUrl
            FROM accounts
            ORDER BY name;
         """;
@@ -43,7 +44,8 @@ public class AccountRepository(SqliteConnectionFactory factory) : IAccountReposi
                   created_utc AS CreatedUtc,
                   external_key AS ExternalKey,
                   kind AS Kind,
-                  credit_limit_cents AS CreditLimitCents
+                  credit_limit_cents AS CreditLimitCents,
+                  website_url AS WebsiteUrl
            FROM accounts
            WHERE id = @accountId
            LIMIT 1;
@@ -64,7 +66,8 @@ public class AccountRepository(SqliteConnectionFactory factory) : IAccountReposi
                   created_utc AS CreatedUtc,
                   external_key AS ExternalKey,
                   kind AS Kind,
-                  credit_limit_cents AS CreditLimitCents
+                  credit_limit_cents AS CreditLimitCents,
+                  website_url AS WebsiteUrl
            FROM accounts
            WHERE external_key = @externalKey
            LIMIT 1;
@@ -105,12 +108,29 @@ public class AccountRepository(SqliteConnectionFactory factory) : IAccountReposi
             RETURNING id, name AS Name, opening_balance_cents AS OpeningBalanceCents,
                       currency_code AS CurrencyCode, is_active AS IsActive,
                       created_utc AS CreatedUtc, external_key AS ExternalKey, kind AS Kind,
-                      credit_limit_cents AS CreditLimitCents;
+                      credit_limit_cents AS CreditLimitCents, website_url AS WebsiteUrl;
         """;
 
         using var conn = factory.CreateOpenConnection();
         return await conn.QuerySingleAsync<Account>(
             new CommandDefinition(sql, new { accountName, externalKey }, cancellationToken: ct));
+    }
+
+    public async Task<Account> CreateManualAsync(
+        string accountName, AccountKind kind, long openingBalanceCents, long? creditLimitCents, CancellationToken ct)
+    {
+        const string sql = """
+            INSERT INTO accounts (name, opening_balance_cents, kind, credit_limit_cents)
+            VALUES (@accountName, @openingBalanceCents, @kind, @creditLimitCents)
+            RETURNING id, name AS Name, opening_balance_cents AS OpeningBalanceCents,
+                      currency_code AS CurrencyCode, is_active AS IsActive,
+                      created_utc AS CreatedUtc, external_key AS ExternalKey, kind AS Kind,
+                      credit_limit_cents AS CreditLimitCents, website_url AS WebsiteUrl;
+        """;
+
+        using var conn = factory.CreateOpenConnection();
+        return await conn.QuerySingleAsync<Account>(new CommandDefinition(
+            sql, new { accountName, openingBalanceCents, kind = kind.ToString(), creditLimitCents }, cancellationToken: ct));
     }
 
     public async Task<bool> RenameAsync(long accountId, string name, CancellationToken ct)
@@ -135,6 +155,14 @@ public class AccountRepository(SqliteConnectionFactory factory) : IAccountReposi
 
         using var conn = factory.CreateOpenConnection();
         return await conn.ExecuteAsync(new CommandDefinition(sql, new { accountId, limitCents }, cancellationToken: ct)) > 0;
+    }
+
+    public async Task<bool> SetWebsiteAsync(long accountId, string? url, CancellationToken ct)
+    {
+        const string sql = "UPDATE accounts SET website_url = @url WHERE id = @accountId;";
+
+        using var conn = factory.CreateOpenConnection();
+        return await conn.ExecuteAsync(new CommandDefinition(sql, new { accountId, url }, cancellationToken: ct)) > 0;
     }
 
     public async Task<int> CountTransactionsAsync(long accountId, CancellationToken ct)

@@ -141,6 +141,60 @@ public sealed class SqliteRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_card_added_by_hand_keeps_its_balance_and_limit_and_matches_no_statement()
+    {
+        var first = await _accounts.CreateManualAsync("Store card", Domain.Accounts.AccountKind.CreditCard, -125_050, 300_000, default);
+        var second = await _accounts.CreateManualAsync("Travel card", Domain.Accounts.AccountKind.CreditCard, 0, null, default);
+
+        var saved = (await _accounts.GetByIdAsync(first.Id, default))!;
+        Assert.Equal("Store card", saved.Name);
+        Assert.True(saved.IsCreditCard);
+        Assert.Equal(-125_050, saved.OpeningBalanceCents);
+        Assert.Equal(300_000, saved.EffectiveCreditLimitCents);
+        Assert.Null(saved.ExternalKey);
+
+        // A charge card is a card, with no limit even if one was once stored.
+        var charge = await _accounts.CreateManualAsync("Charge", Domain.Accounts.AccountKind.ChargeCard, -40_000, null, default);
+        await _accounts.SetCreditLimitAsync(charge.Id, 900_000, default);
+        charge = (await _accounts.GetByIdAsync(charge.Id, default))!;
+        Assert.True(charge.IsCreditCard);
+        Assert.True(charge.IsChargeCard);
+        Assert.Null(charge.EffectiveCreditLimitCents);
+
+        // Two cards without a bank identity sit side by side.
+        Assert.NotEqual(first.Id, second.Id);
+        Assert.Null(second.EffectiveCreditLimitCents);
+    }
+
+    [Fact]
+    public async Task A_website_is_kept_per_account_and_can_be_removed()
+    {
+        var checking = await _accounts.CreateForImportAsync("CHECKING - *****6789", "BANK|111|123456789|CHECKING", default);
+        Assert.Null(checking.WebsiteUrl);
+
+        Assert.True(await _accounts.SetWebsiteAsync(checking.Id, "https://bank.example.com/login", default));
+        Assert.False(await _accounts.SetWebsiteAsync(999, "https://bank.example.com/", default));
+        Assert.Equal("https://bank.example.com/login", (await _accounts.GetAllAsync(default)).Single().WebsiteUrl);
+
+        Assert.True(await _accounts.SetWebsiteAsync(checking.Id, null, default));
+        Assert.Null((await _accounts.GetByIdAsync(checking.Id, default))!.WebsiteUrl);
+    }
+
+    [Theory]
+    [InlineData("bank.example.com", "https://bank.example.com/")]
+    [InlineData("  www.bank.example.com/login?next=statements ", "https://www.bank.example.com/login?next=statements")]
+    [InlineData("http://bank.example.com", "http://bank.example.com/")]
+    [InlineData("HTTPS://Bank.Example.com/Path", "https://bank.example.com/Path")]
+    [InlineData("", null)]
+    [InlineData("my bank", null)]
+    [InlineData("localhost", null)]
+    [InlineData("file:///C:/Windows/notepad.exe", null)]
+    [InlineData("javascript://bank.example.com/%0Aalert(1)", null)]
+    [InlineData("C:\\Windows\\notepad.exe", null)]
+    public void Only_web_addresses_are_accepted_as_a_website(string typed, string? expected) =>
+        Assert.Equal(expected, Domain.Accounts.Account.NormalizeWebsite(typed));
+
+    [Fact]
     public async Task A_credit_limit_is_kept_per_account_and_only_counts_on_a_credit_card()
     {
         var line = await _accounts.CreateForImportAsync("CREDITLINE - *****0111", "BANK|111|555000111|CREDITLINE", default);

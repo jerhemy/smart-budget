@@ -4,6 +4,7 @@ public enum PageKey
 {
     Dashboard,
     Accounts,
+    CreditUtilization,
     Reports,
     Transactions,
     Import,

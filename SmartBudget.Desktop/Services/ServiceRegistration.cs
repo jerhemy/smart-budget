@@ -38,6 +38,7 @@ public static class ServiceRegistration
         services.AddSingleton<DashboardViewModel>();
         services.AddSingleton<ReportsViewModel>();
         services.AddSingleton<AccountsViewModel>();
+        services.AddSingleton<CreditUtilizationViewModel>();
         services.AddSingleton<TransactionsViewModel>();
         services.AddSingleton<ImportViewModel>();
         services.AddSingleton<RecurringViewModel>();

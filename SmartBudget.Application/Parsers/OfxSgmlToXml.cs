@@ -2,6 +2,11 @@ using System.Text;
 
 namespace SmartBudget.Application.Parsers;
 
+/// <summary>
+/// Turns an OFX body into well-formed XML. OFX 1.x is SGML, where a value's closing tag is optional
+/// (<c>&lt;CODE&gt;0</c>); OFX 2.x is already XML (<c>&lt;CODE&gt;0&lt;/CODE&gt;</c>). Banks send either, and some
+/// close their tags in 1.x files too, so both forms are accepted tag by tag.
+/// </summary>
 public static class OfxSgmlToXml
 {
     public static string ConvertToXml(string ofxText)
@@ -44,11 +49,17 @@ public static class OfxSgmlToXml
             var nextTag = s.IndexOf('<', i);
             if (nextTag < 0) nextTag = s.Length;
 
-            var value = s.Substring(i, nextTag - i);
-            sb.Append(System.Security.SecurityElement.Escape(value.Trim()) ?? string.Empty);
+            // Values may already carry entities (&amp;): decode first so they are not escaped twice.
+            var value = System.Net.WebUtility.HtmlDecode(s.Substring(i, nextTag - i).Trim());
+            sb.Append(System.Security.SecurityElement.Escape(value) ?? string.Empty);
             sb.Append("</").Append(tagName).Append('>');
 
             i = nextTag;
+
+            // The file closed the value itself: that closing tag has just been written.
+            var close = "</" + tagName + ">";
+            if (string.CompareOrdinal(s, i, close, 0, close.Length) == 0)
+                i += close.Length;
         }
 
         return sb.ToString();

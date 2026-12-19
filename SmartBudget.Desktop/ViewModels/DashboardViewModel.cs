@@ -96,13 +96,13 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
         var history = s.BalanceHistoryCents;
         CurrentCard.Value = s.TotalBalanceCents / 100m;
         CurrentCard.Sparkline = history.Select(v => v / 100.0).ToArray();
-        CurrentCard.Subtitle = $"{AccountsText(s.Accounts)}  •  As of {today.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}";
+        CurrentCard.Subtitle = $"{AccountsText(s.Accounts.Where(a => !a.IsCreditCard).ToArray())}  •  As of {today.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}";
         var delta = history[^1] - history[^2];
         CurrentCard.FooterText = delta == 0 ? "No change this month" : $"{(delta > 0 ? "▲" : "▼")} {Money(Math.Abs(delta))} since {today:MMM} 1";
         CurrentCard.IsFooterUp = delta > 0;
         CurrentCard.IsFooterDown = delta < 0;
 
-        // With cards in the mix the headline is cash minus what is owed; show both halves.
+        // The headline is money in bank accounts only; what is owed on cards is named beside it, not subtracted.
         var cards = s.Accounts.Where(a => a.IsCreditCard).ToArray();
         var owed = -cards.Sum(a => a.BalanceCents);
         AccountsSubtitle = cards.Length == 0
@@ -110,8 +110,8 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
             : "Bank accounts, then credit cards";
         BalanceBreakdown = cards.Length == 0
             ? string.Empty
-            : $"Cash {Money(s.TotalBalanceCents + owed, "C0")}  •  " +
-              (owed >= 0 ? $"cards owed {Money(owed, "C0")}" : $"card credit {Money(-owed, "C0")}");
+            : "Bank accounts only  •  " +
+              (owed >= 0 ? $"{Money(owed, "C0")} owed on cards not included" : $"{Money(-owed, "C0")} card credit not included");
 
         // Forecast card
         var daily = s.Forecast.DailyCents;

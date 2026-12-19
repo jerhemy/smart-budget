@@ -16,7 +16,7 @@ public sealed class WatchFolderProcessorTests : IDisposable
     public WatchFolderProcessorTests()
     {
         Directory.CreateDirectory(_dir);
-        _processor = new WatchFolderProcessor(_importer);
+        _processor = new WatchFolderProcessor(_importer, () => Now);
     }
 
     public void Dispose()
@@ -31,6 +31,8 @@ public sealed class WatchFolderProcessorTests : IDisposable
         File.WriteAllText(path, content);
         return path;
     }
+
+    private static readonly DateTime Now = new(2026, 12, 19, 14, 15, 2);
 
     private string Processed(string name) => Path.Combine(_dir, WatchFolderProcessor.ProcessedFolderName, name);
 
@@ -48,7 +50,7 @@ public sealed class WatchFolderProcessorTests : IDisposable
         Assert.Equal(("jan.qfx", 3, 1), (file.FileName, file.Inserted, file.SkippedAsDuplicate));
         Assert.Empty(scan.Problems);
         Assert.False(File.Exists(path));
-        Assert.True(File.Exists(Processed("jan.qfx")));
+        Assert.True(File.Exists(Processed("jan 2026-12-19 141502.qfx"))); // stamped with when it was imported
 
         // Nothing left to do, and the Processed subfolder is not scanned.
         Assert.Empty((await Scan()).Imported);
@@ -74,8 +76,9 @@ public sealed class WatchFolderProcessorTests : IDisposable
         Drop("jan.qfx", "second");
         await Scan();
 
-        Assert.Equal("first", File.ReadAllText(Processed("jan.qfx")));
-        Assert.Equal("second", File.ReadAllText(Processed("jan (2).qfx")));
+        // Even within the same second.
+        Assert.Equal("first", File.ReadAllText(Processed("jan 2026-12-19 141502.qfx")));
+        Assert.Equal("second", File.ReadAllText(Processed("jan 2026-12-19 141502 (2).qfx")));
     }
 
     [Fact]
@@ -176,7 +179,7 @@ public sealed class WatchFolderProcessorTests : IDisposable
         var imported = Assert.Single(scan.Imported);
         Assert.Equal(("checking.qfx", 2), (imported.FileName, imported.Inserted));
         Assert.Single(await accounts.GetAllAsync(default));
-        Assert.True(File.Exists(Path.Combine(watch, WatchFolderProcessor.ProcessedFolderName, "checking.qfx")));
+        Assert.Single(Directory.GetFiles(Path.Combine(watch, WatchFolderProcessor.ProcessedFolderName), "checking *.qfx"));
 
         Assert.Equal(["empty.ofx", "garbage.qfx", "receipt.pdf"], scan.Problems.Select(p => p.FileName).Order());
         Assert.All(scan.Problems, p => Assert.True(File.Exists(p.FilePath)));

@@ -8,6 +8,7 @@ public enum NavActionKind
     Dashboard,
     Reports,
     Accounts,
+    CreditUtilization,
     Account,
     Import,
     Recurring,

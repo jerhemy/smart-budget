@@ -44,8 +44,15 @@ public sealed partial class TransactionsViewModel(
     private string? _originalAccountName;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HeaderSubtitle))]
+    [NotifyPropertyChangedFor(nameof(HeaderSubtitle), nameof(HasCreditLimitSetting))]
     private bool _isCreditCard;
+
+    /// <summary>A card with no preset limit: no limit to enter.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeaderSubtitle), nameof(HasCreditLimitSetting))]
+    private bool _isChargeCard;
+
+    public bool HasCreditLimitSetting => IsCreditCard && !IsChargeCard;
 
     /// <summary>Under the account name: "Credit card", the name it was imported as when renamed, or both.</summary>
     public string? HeaderSubtitle
@@ -53,10 +60,61 @@ public sealed partial class TransactionsViewModel(
         get
         {
             if (!IsCreditCard) return OriginalAccountName;
-            var parts = new List<string> { "Credit card" };
+            var parts = new List<string> { IsChargeCard ? "Charge card" : "Credit card" };
             if (CreditLimit is { } limit) parts.Add($"{limit.ToString("C0", CultureInfo.CurrentCulture)} limit");
             if (OriginalAccountName is { } original) parts.Add(original);
             return string.Join("  •  ", parts);
+        }
+    }
+
+    // ---- The bank's website, so downloading a statement is one click away ----
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWebsite), nameof(WebsiteTip))]
+    private string? _websiteUrl;
+
+    public bool HasWebsite => WebsiteUrl is not null;
+    public string? WebsiteTip => WebsiteUrl is { } url ? $"Open {new Uri(url).Host} in your browser" : null;
+
+    /// <summary>What is typed in the website box.</summary>
+    [ObservableProperty] private string _websiteText = string.Empty;
+    [ObservableProperty] private string? _websiteMessage;
+
+    [RelayCommand]
+    private async Task OpenWebsiteAsync()
+    {
+        if (!LinkOpener.Open(WebsiteUrl))
+            await dialogs.ShowErrorAsync("Could not open the website", "The browser could not be started for this address.");
+    }
+
+    /// <summary>Saves what is in the website box; an empty box removes the link.</summary>
+    [RelayCommand]
+    private async Task SaveWebsiteAsync()
+    {
+        if (_accountId is not { } id) return;
+
+        string? url = null;
+        if (WebsiteText.Trim().Length > 0)
+        {
+            url = Account.NormalizeWebsite(WebsiteText);
+            if (url is null)
+            {
+                WebsiteMessage = "Enter a web address, such as mybank.com/login.";
+                return;
+            }
+        }
+
+        try
+        {
+            await accounts.SetWebsiteAsync(id, url, CancellationToken.None);
+            if (_accountId != id) return;
+
+            ShowAccountKind(await accounts.GetByIdAsync(id, CancellationToken.None));
+            WebsiteMessage = url is null ? "Link removed." : "Saved. The Website button beside Rename opens it.";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Transactions", "Caught exception", ex);
+            await dialogs.ShowErrorAsync("Error saving the website", ex.Message);
         }
     }
 
@@ -71,12 +129,13 @@ public sealed partial class TransactionsViewModel(
 
     // ---- Account settings: how this account is treated ----
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsKindAutomatic), nameof(IsKindBank), nameof(IsKindCreditCard))]
+    [NotifyPropertyChangedFor(nameof(IsKindAutomatic), nameof(IsKindBank), nameof(IsKindCreditCard), nameof(IsKindChargeCard))]
     private AccountKind? _kindSetting;
 
     public bool IsKindAutomatic => KindSetting is null;
     public bool IsKindBank => KindSetting == AccountKind.Bank;
     public bool IsKindCreditCard => KindSetting == AccountKind.CreditCard;
+    public bool IsKindChargeCard => KindSetting == AccountKind.ChargeCard;
 
     /// <summary>What "Automatic" currently resolves to, e.g. "Automatic: credit card, from the statement type".</summary>
     [ObservableProperty] private string _detectedKindText = string.Empty;
@@ -342,14 +401,20 @@ public sealed partial class TransactionsViewModel(
     private void ShowAccountKind(Account? account)
     {
         IsCreditCard = account is { IsCreditCard: true };
+        IsChargeCard = account is { IsChargeCard: true };
         KindSetting = account?.KindOverride;
         CreditLimit = account?.EffectiveCreditLimitCents / 100m;
         CreditLimitText = account?.CreditLimitCents is > 0 and var cents
             ? (cents / 100m).ToString("0.##", CultureInfo.CurrentCulture)
             : string.Empty;
         CreditLimitMessage = null;
+        WebsiteUrl = Account.NormalizeWebsite(account?.WebsiteUrl);
+        WebsiteText = WebsiteUrl ?? string.Empty;
+        WebsiteMessage = null;
         DetectedKindText = account is null
             ? string.Empty
+            : account.ExternalKey is null
+                ? "This account was added by hand, so there are no statements to go by: Automatic means bank account."
             : account.DetectedKind == AccountKind.CreditCard
                 ? "Automatic currently means credit card: its statements are for a credit card or line of credit."
                 : "Automatic currently means bank account: that is what its statements say.";

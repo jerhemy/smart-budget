@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmartBudget.Application.Abstractions;
@@ -25,8 +25,24 @@ public sealed partial class ImportViewModel(
     IStatementImportService importService,
     IAppStateStore appState,
     IDialogService dialogs,
+    SmartBudget.Infrastructure.IAccountRepository accounts,
     WatchFolderViewModel watch) : PageViewModel
 {
+    /// <summary>Accounts with a website saved: one click to the bank to download a statement.</summary>
+    public ObservableCollection<AccountWebsiteLink> Websites { get; } = [];
+
+    [ObservableProperty] private bool _hasWebsites;
+
+    public override async Task OnNavigatedToAsync(NavigationContext context)
+    {
+        var all = await accounts.GetAllAsync(CancellationToken.None);
+        Websites.Clear();
+        foreach (var a in all)
+            if (SmartBudget.Domain.Accounts.Account.NormalizeWebsite(a.WebsiteUrl) is { } url)
+                Websites.Add(new AccountWebsiteLink(a.Name, url, dialogs));
+        HasWebsites = Websites.Count > 0;
+    }
+
     public WatchFolderViewModel Watch => watch;
 
     public static readonly IReadOnlyList<string> AllowedExtensions = [".qfx", ".ofx"];
@@ -148,4 +164,17 @@ public sealed partial class ImportViewModel(
         if (string.IsNullOrEmpty(input)) return "";
         return input.Length <= 4 ? input : new string('*', input.Length - 4) + input[^4..];
     }
+}
+
+/// <summary>A link to an account's bank website.</summary>
+public sealed class AccountWebsiteLink(string name, string url, IDialogService dialogs)
+{
+    public string Name { get; } = name;
+    public string Tip { get; } = $"Open {new Uri(url).Host} in your browser";
+
+    public IAsyncRelayCommand OpenCommand { get; } = new AsyncRelayCommand(async () =>
+    {
+        if (!LinkOpener.Open(url))
+            await dialogs.ShowErrorAsync("Could not open the website", "The browser could not be started for this address.");
+    });
 }

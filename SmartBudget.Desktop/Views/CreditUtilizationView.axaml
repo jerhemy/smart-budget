@@ -1,0 +1,209 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+             xmlns:c="using:SmartBudget.Desktop.Controls"
+             x:Class="SmartBudget.Desktop.Views.CreditUtilizationView"
+             x:DataType="vm:CreditUtilizationViewModel">
+
+    <UserControl.Resources>
+        <!-- One level: the payment, then what is left owing -->
+        <DataTemplate x:Key="LevelCell" x:DataType="vm:UtilizationCellViewModel">
+            <Panel ToolTip.Tip="{Binding Tip}" Background="Transparent">
+                <StackPanel Spacing="1" HorizontalAlignment="Right" IsVisible="{Binding IsDue}">
+                    <TextBlock Classes="money" FontWeight="SemiBold" Text="{Binding PaymentText}" HorizontalAlignment="Right" />
+                    <TextBlock Classes="muted num" Text="{Binding AfterText}" HorizontalAlignment="Right" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            IsVisible="{Binding IsMet}">
+                    <c:Icon Data="{StaticResource Icon.Check}" Size="13" Foreground="{DynamicResource PositiveBrush}" />
+                    <TextBlock Classes="muted" Text="Already there" />
+                </StackPanel>
+            </Panel>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="LevelColumns">
+            <UniformGrid Rows="1" />
+        </ItemsPanelTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer>
+        <StackPanel Classes="page" Spacing="16" MaxWidth="1480">
+
+            <c:PageHeader Title="{Binding Title}" Subtitle="{Binding Summary}" Margin="0,0,0,4">
+                <Button Classes="primary" Command="{Binding StartAddCardCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <c:Icon Data="{StaticResource Icon.Plus}" Size="15" />
+                        <TextBlock Text="Add card" />
+                    </StackPanel>
+                </Button>
+            </c:PageHeader>
+
+            <!-- ============ Add a card by hand ============ -->
+            <c:Card Header="Add a card"
+                    Subtitle="For a card you keep by hand. A card you import statements for is added by the import."
+                    IsVisible="{Binding IsAddingCard}">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="4">
+                        <Border Classes="segmented" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal">
+                                <ToggleButton Theme="{StaticResource Segment}" Content="Credit card"
+                                              IsChecked="{Binding NewCardIsCredit, Mode=OneWay}"
+                                              Command="{Binding SetNewCardIsChargeCommand}" CommandParameter="False" />
+                                <ToggleButton Theme="{StaticResource Segment}" Content="Charge card"
+                                              IsChecked="{Binding NewCardIsCharge, Mode=OneWay}"
+                                              Command="{Binding SetNewCardIsChargeCommand}" CommandParameter="True" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="muted" IsVisible="{Binding NewCardIsCharge}"
+                                   Text="A charge card has no preset limit and is paid in full, so it is left out of utilization." />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="2*,16,*,16,*" RowDefinitions="Auto,Auto" MaxWidth="760" HorizontalAlignment="Left">
+                        <TextBlock Classes="fieldLabel" Text="Card name" Margin="0,0,0,4" />
+                        <TextBlock Grid.Column="2" Classes="fieldLabel" Text="Balance owed today" Margin="0,0,0,4" />
+                        <TextBlock Grid.Column="4" Classes="fieldLabel" Text="Credit limit" Margin="0,0,0,4" IsVisible="{Binding NewCardIsCredit}" />
+                        <TextBox Grid.Row="1" Text="{Binding NewCardName}" PlaceholderText="Store card" MinWidth="260">
+                            <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding AddCardCommand}" /></TextBox.KeyBindings>
+                        </TextBox>
+                        <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding NewCardOwed}" PlaceholderText="0.00" MinWidth="140">
+                            <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding AddCardCommand}" /></TextBox.KeyBindings>
+                        </TextBox>
+                        <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding NewCardLimit}" PlaceholderText="5000" MinWidth="140"
+                                 IsVisible="{Binding NewCardIsCredit}">
+                            <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding AddCardCommand}" /></TextBox.KeyBindings>
+                        </TextBox>
+                    </Grid>
+                    <TextBlock Classes="error" Text="{Binding NewCardMessage}"
+                               IsVisible="{Binding NewCardMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="primary" Content="Add card" Command="{Binding AddCardCommand}" />
+                        <Button Content="Cancel" Command="{Binding CancelAddCardCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </c:Card>
+
+            <c:Card IsVisible="{Binding !HasCards}">
+                <c:EmptyState IconKind="Card" Title="No credit cards yet"
+                              Message="Add a card by hand, or import a credit card statement and set its limit.">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="primary sm" Content="Add card" Command="{Binding StartAddCardCommand}" />
+                        <Button Classes="sm" Content="Import statement" Command="{Binding OpenImportCommand}" />
+                    </StackPanel>
+                </c:EmptyState>
+            </c:Card>
+
+            <Border Classes="banner warning" IsVisible="{Binding MissingLimitNote, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Text="{Binding MissingLimitNote}" TextWrapping="Wrap" />
+            </Border>
+
+            <!-- ============ Per card ============ -->
+            <c:Card Header="Pay down by card"
+                    Subtitle="What to pay on each card to bring its balance to the level, from today's balance"
+                    IsVisible="{Binding HasCards}">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel MinWidth="900">
+                        <Grid ColumnDefinitions="2*,1.5*,6*" Margin="0,0,0,8">
+                            <TextBlock Classes="overline" Text="CARD" />
+                            <TextBlock Grid.Column="1" Classes="overline" Text="OWED" HorizontalAlignment="Right" />
+                            <ItemsControl Grid.Column="2" ItemsSource="{Binding Levels}" ItemsPanel="{StaticResource LevelColumns}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Classes="overline" HorizontalAlignment="Right"
+                                                   Text="{Binding StringFormat='TO {0}'}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Cards}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CardUtilizationRowViewModel">
+                                    <StackPanel>
+                                        <Border Classes="divider" />
+                                        <Grid ColumnDefinitions="2*,1.5*,6*" Margin="0,12">
+                                            <StackPanel Spacing="5">
+                                                <Button Classes="link" Content="{Binding Name}" Command="{Binding OpenCommand}"
+                                                        HorizontalAlignment="Left" ToolTip.Tip="Open card" />
+                                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasLimit}">
+                                                    <c:BudgetMeter Fraction="{Binding Fraction}" Tone="{Binding Tone}" />
+                                                    <TextBlock Grid.Column="1" Classes="muted num" Text="{Binding PercentText}"
+                                                               Margin="8,0,0,0" MinWidth="34" TextAlignment="Right" />
+                                                </Grid>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="1" HorizontalAlignment="Right">
+                                                <TextBlock Classes="money" FontWeight="SemiBold" Text="{Binding OwedText}"
+                                                           HorizontalAlignment="Right" />
+                                                <TextBlock Classes="muted num" Text="{Binding LimitText}" HorizontalAlignment="Right" />
+                                            </StackPanel>
+                                            <ItemsControl Grid.Column="2" ItemsSource="{Binding Cells}"
+                                                          ItemsPanel="{StaticResource LevelColumns}"
+                                                          ItemTemplate="{StaticResource LevelCell}" IsVisible="{Binding HasLimit}" />
+                                            <TextBlock Grid.Column="2" Classes="muted" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                       Text="No preset limit, so it is not counted in utilization"
+                                                       IsVisible="{Binding IsChargeCard}" />
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                        IsVisible="{Binding NoLimit}">
+                                                <TextBlock Classes="muted" Text="Set this card's credit limit to see what to pay"
+                                                           VerticalAlignment="Center" />
+                                                <Button Classes="sm" Content="Set limit" Command="{Binding OpenCommand}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </c:Card>
+
+            <!-- ============ All cards ============ -->
+            <c:Card Header="All cards together"
+                    Subtitle="Total to pay across every card with a limit"
+                    IsVisible="{Binding HasSummary}">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel MinWidth="900">
+                        <Grid ColumnDefinitions="2*,1.5*,6*" Margin="0,0,0,12">
+                            <StackPanel Spacing="5">
+                                <TextBlock Classes="h3" Text="Overall utilization" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <c:BudgetMeter Fraction="{Binding TotalFraction}" Tone="{Binding TotalTone}" />
+                                    <TextBlock Grid.Column="1" Classes="muted num" Text="{Binding TotalPercentText}"
+                                               Margin="8,0,0,0" MinWidth="34" TextAlignment="Right" />
+                                </Grid>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="1" HorizontalAlignment="Right">
+                                <TextBlock Classes="money" FontWeight="SemiBold" Text="{Binding TotalOwedText}" HorizontalAlignment="Right" />
+                                <TextBlock Classes="muted num" Text="{Binding TotalLimitText}" HorizontalAlignment="Right" />
+                            </StackPanel>
+                            <ItemsControl Grid.Column="2" ItemsSource="{Binding Levels}" ItemsPanel="{StaticResource LevelColumns}"
+                                          VerticalAlignment="Bottom">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Classes="overline" HorizontalAlignment="Right"
+                                                   Text="{Binding StringFormat='TO {0}'}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding SummaryRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:UtilizationSummaryRowViewModel">
+                                    <StackPanel>
+                                        <Border Classes="divider" />
+                                        <Grid ColumnDefinitions="3.5*,6*" Margin="0,12">
+                                            <StackPanel Spacing="1">
+                                                <TextBlock Classes="h3" Text="{Binding Label}" />
+                                                <TextBlock Classes="muted" Text="{Binding Description}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}"
+                                                          ItemsPanel="{StaticResource LevelColumns}"
+                                                          ItemTemplate="{StaticResource LevelCell}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </c:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
