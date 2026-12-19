@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Media;
 
 namespace SmartBudget.Desktop.Controls;
@@ -15,7 +14,7 @@ public enum MeterTone
 /// Spent-vs-budget meter: a rounded track, a fill capped at the track end, and an optional pace tick showing
 /// how far through the month we are. The tone is always paired with a text label next to the meter.
 /// </summary>
-public sealed class BudgetMeter : Control
+public sealed class BudgetMeter : DrawnControl
 {
     public static readonly StyledProperty<double> FractionProperty =
         AvaloniaProperty.Register<BudgetMeter, double>(nameof(Fraction));
@@ -26,13 +25,6 @@ public sealed class BudgetMeter : Control
 
     public static readonly StyledProperty<MeterTone> ToneProperty =
         AvaloniaProperty.Register<BudgetMeter, MeterTone>(nameof(Tone));
-
-    private static readonly IBrush Track = new SolidColorBrush(Color.Parse("#EEF1F5"));
-    private static readonly IBrush Normal = new SolidColorBrush(Color.Parse("#2a78d6"));
-    private static readonly IBrush Warning = new SolidColorBrush(Color.Parse("#fab219"));
-    private static readonly IBrush Over = new SolidColorBrush(Color.Parse("#d03b3b"));
-    private static readonly Pen PaceRing = new(Brushes.White, 4);
-    private static readonly Pen PacePen = new(new SolidColorBrush(Color.Parse("#1f2328")), 2);
 
     static BudgetMeter()
     {
@@ -51,13 +43,17 @@ public sealed class BudgetMeter : Control
 
         const double barH = 8;
         var y = (Bounds.Height - barH) / 2;
-        var track = new Rect(0, y, w, barH);
-        ctx.DrawRectangle(Track, null, track, 4, 4);
+        ctx.DrawRectangle(this.Brush("ChartTrackBrush"), null, new Rect(0, y, w, barH), 4, 4);
 
         var f = Math.Clamp(Fraction, 0, 1);
         if (f > 0)
         {
-            var brush = Tone switch { MeterTone.Over => Over, MeterTone.Warning => Warning, _ => Normal };
+            var brush = this.Brush(Tone switch
+            {
+                MeterTone.Over => "StatusCriticalBrush",
+                MeterTone.Warning => "StatusWarningBrush",
+                _ => "AccentBrush",
+            });
             ctx.DrawRectangle(brush, null, new Rect(0, y, Math.Max(barH, w * f), barH), 4, 4);
         }
 
@@ -66,8 +62,8 @@ public sealed class BudgetMeter : Control
             var x = Math.Round(w * Pace) + 0.5;
             var top = new Point(x, 0);
             var bottom = new Point(x, Bounds.Height);
-            ctx.DrawLine(PaceRing, top, bottom);
-            ctx.DrawLine(PacePen, top, bottom);
+            ctx.DrawLine(new Pen(this.Brush("SurfaceBrush"), 4), top, bottom);
+            ctx.DrawLine(new Pen(this.Brush("ChartInkBrush"), 2), top, bottom);
         }
     }
 }

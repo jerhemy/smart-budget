@@ -15,4 +15,7 @@ public sealed class AppSettings
 
     [JsonConverter(typeof(JsonStringEnumConverter<WatchedFileAction>))]
     public WatchedFileAction WatchFolderAction { get; set; } = WatchedFileAction.MoveToProcessed;
+
+    /// <summary>"System", "Light" or "Dark".</summary>
+    public string Theme { get; set; } = "System";
 }

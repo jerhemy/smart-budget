@@ -1,17 +1,16 @@
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Media;
 
 namespace SmartBudget.Desktop.Controls;
 
-/// <summary>Small line chart with a faint fill underneath (port of BalanceCard.DrawSparkline).</summary>
-public sealed class Sparkline : Control
+/// <summary>Small trend line with a faint fill underneath. Stroke defaults to the accent token.</summary>
+public sealed class Sparkline : DrawnControl
 {
     public static readonly StyledProperty<IReadOnlyList<double>?> ValuesProperty =
         AvaloniaProperty.Register<Sparkline, IReadOnlyList<double>?>(nameof(Values));
 
     public static readonly StyledProperty<IBrush?> StrokeProperty =
-        AvaloniaProperty.Register<Sparkline, IBrush?>(nameof(Stroke), Brushes.CornflowerBlue);
+        AvaloniaProperty.Register<Sparkline, IBrush?>(nameof(Stroke));
 
     static Sparkline() => AffectsRender<Sparkline>(ValuesProperty, StrokeProperty);
 
@@ -32,7 +31,7 @@ public sealed class Sparkline : Control
         var values = Values;
         if (values is null || values.Count < 2) return;
 
-        const double inset = 2; // keep the 3px round-capped stroke inside the bounds
+        const double inset = 2; // keep the round-capped stroke inside the bounds
         var w = Bounds.Width - inset * 2;
         var h = Bounds.Height - inset * 2;
         if (w <= 0 || h <= 0) return;
@@ -49,7 +48,8 @@ public sealed class Sparkline : Control
             points[i] = new Point(x, y);
         }
 
-        var color = (Stroke as ISolidColorBrush)?.Color ?? Colors.CornflowerBlue;
+        var stroke = Stroke ?? this.Brush("AccentBrush");
+        var color = (stroke as ISolidColorBrush)?.Color ?? Colors.Gray;
 
         var fill = new StreamGeometry();
         using (var g = fill.Open())
@@ -60,7 +60,18 @@ public sealed class Sparkline : Control
             g.LineTo(new Point(points[0].X, inset + h));
             g.EndFigure(isClosed: true);
         }
-        context.DrawGeometry(new SolidColorBrush(color, 28 / 255.0), null, fill);
+
+        var wash = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops =
+            {
+                new GradientStop(Color.FromArgb(46, color.R, color.G, color.B), 0),
+                new GradientStop(Color.FromArgb(0, color.R, color.G, color.B), 1),
+            },
+        };
+        context.DrawGeometry(wash, null, fill);
 
         var line = new StreamGeometry();
         using (var g = line.Open())
@@ -69,7 +80,6 @@ public sealed class Sparkline : Control
             foreach (var p in points.Skip(1)) g.LineTo(p);
             g.EndFigure(isClosed: false);
         }
-        var pen = new Pen(new SolidColorBrush(color, 180 / 255.0), 3, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-        context.DrawGeometry(null, pen, line);
+        context.DrawGeometry(null, new Pen(stroke, 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), line);
     }
 }

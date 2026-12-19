@@ -1,0 +1,183 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        SmartBudget design tokens.
+
+        Everything visual in the app is expressed with these keys. Views never hard-code a colour:
+        they reference a role ("SurfaceBrush", "TextMutedBrush") with DynamicResource so the Light
+        and Dark themes swap in one place.
+
+        Roles
+          Canvas / Surface / SurfaceAlt / Sunken   planes, from the window background up to a card
+          Line / LineStrong                        hairlines and input borders
+          Text / TextSecondary / TextMuted         the three inks
+          Accent*                                  the single brand hue (actions, selection, focus)
+          Positive* / Negative* / Warning*         money direction and status; always paired with a word or icon
+          Chart*                                   data marks only; never reused for chrome
+    -->
+
+    <ResourceDictionary.ThemeDictionaries>
+
+        <!-- ============================== Light ============================== -->
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="CanvasBrush" Color="#F5F6F8" />
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SurfaceAltBrush" Color="#F2F4F7" />
+            <SolidColorBrush x:Key="SunkenBrush" Color="#E9ECF1" />
+            <SolidColorBrush x:Key="LineBrush" Color="#E3E6EB" />
+            <SolidColorBrush x:Key="LineStrongBrush" Color="#CBD1DA" />
+
+            <SolidColorBrush x:Key="TextBrush" Color="#141821" />
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#4B5565" />
+            <SolidColorBrush x:Key="TextMutedBrush" Color="#6F7989" />
+
+            <SolidColorBrush x:Key="AccentBrush" Color="#2468D8" />
+            <SolidColorBrush x:Key="AccentHoverBrush" Color="#1D58BE" />
+            <SolidColorBrush x:Key="AccentPressedBrush" Color="#184BA3" />
+            <SolidColorBrush x:Key="AccentSoftBrush" Color="#E8F0FD" />
+            <SolidColorBrush x:Key="AccentSoftHoverBrush" Color="#DAE7FB" />
+            <SolidColorBrush x:Key="AccentTextBrush" Color="#1B55B8" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+
+            <SolidColorBrush x:Key="PositiveBrush" Color="#0B7A3B" />
+            <SolidColorBrush x:Key="PositiveSoftBrush" Color="#E4F5EA" />
+            <SolidColorBrush x:Key="NegativeBrush" Color="#C0322F" />
+            <SolidColorBrush x:Key="NegativeSoftBrush" Color="#FCEBEA" />
+            <SolidColorBrush x:Key="NegativeHoverBrush" Color="#A82926" />
+            <SolidColorBrush x:Key="WarningBrush" Color="#8A5A00" />
+            <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFF3D1" />
+            <SolidColorBrush x:Key="WarningLineBrush" Color="#F0D27A" />
+
+            <!-- Status fills (badges, meters): fixed, never used as a data series -->
+            <SolidColorBrush x:Key="StatusGoodBrush" Color="#0AAC23" />
+            <SolidColorBrush x:Key="StatusWarningBrush" Color="#FBB315" />
+            <SolidColorBrush x:Key="StatusCriticalBrush" Color="#DC3C3D" />
+            <SolidColorBrush x:Key="OnWarningBrush" Color="#0B0B0B" />
+
+            <!-- Data marks: categorical slots in fixed order -->
+            <SolidColorBrush x:Key="Chart1Brush" Color="#257DE0" />
+            <SolidColorBrush x:Key="Chart2Brush" Color="#F47230" />
+            <SolidColorBrush x:Key="Chart3Brush" Color="#00B894" />
+            <SolidColorBrush x:Key="Chart4Brush" Color="#F2A600" />
+            <SolidColorBrush x:Key="Chart5Brush" Color="#EE7FAC" />
+            <SolidColorBrush x:Key="Chart6Brush" Color="#008A17" />
+            <SolidColorBrush x:Key="ChartOtherBrush" Color="#A9B1BD" />
+            <SolidColorBrush x:Key="ChartIncomeBrush" Color="#257DE0" />
+            <SolidColorBrush x:Key="ChartSpendingBrush" Color="#EC4647" />
+            <SolidColorBrush x:Key="ChartInkBrush" Color="#191D26" />
+            <SolidColorBrush x:Key="ChartGridBrush" Color="#E9EBEF" />
+            <SolidColorBrush x:Key="ChartAxisBrush" Color="#C2C7D0" />
+            <SolidColorBrush x:Key="ChartTrackBrush" Color="#E9ECF1" />
+
+            <BoxShadows x:Key="CardShadow">0 1 2 0 #0A101828</BoxShadows>
+            <BoxShadows x:Key="RaisedShadow">0 8 24 -6 #29101828</BoxShadows>
+
+            <!-- Fluent control surfaces, aligned to the tokens -->
+            <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="#CBD1DA" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#9AA3B2" />
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#F2F4F7" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#CBD1DA" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#9AA3B2" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#E3E6EB" />
+        </ResourceDictionary>
+
+        <!-- ============================== Dark ============================== -->
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="CanvasBrush" Color="#0E1014" />
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#181B21" />
+            <SolidColorBrush x:Key="SurfaceAltBrush" Color="#20242C" />
+            <SolidColorBrush x:Key="SunkenBrush" Color="#2A2F39" />
+            <SolidColorBrush x:Key="LineBrush" Color="#282D36" />
+            <SolidColorBrush x:Key="LineStrongBrush" Color="#3A414D" />
+
+            <SolidColorBrush x:Key="TextBrush" Color="#EEF0F4" />
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B4BBC7" />
+            <SolidColorBrush x:Key="TextMutedBrush" Color="#8891A0" />
+
+            <SolidColorBrush x:Key="AccentBrush" Color="#3D82EE" />
+            <SolidColorBrush x:Key="AccentHoverBrush" Color="#5593F2" />
+            <SolidColorBrush x:Key="AccentPressedBrush" Color="#2F6FD6" />
+            <SolidColorBrush x:Key="AccentSoftBrush" Color="#18294A" />
+            <SolidColorBrush x:Key="AccentSoftHoverBrush" Color="#1E335C" />
+            <SolidColorBrush x:Key="AccentTextBrush" Color="#8DB8FA" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+
+            <SolidColorBrush x:Key="PositiveBrush" Color="#53C556" />
+            <SolidColorBrush x:Key="PositiveSoftBrush" Color="#11301A" />
+            <SolidColorBrush x:Key="NegativeBrush" Color="#F27C7A" />
+            <SolidColorBrush x:Key="NegativeSoftBrush" Color="#3A1818" />
+            <SolidColorBrush x:Key="NegativeHoverBrush" Color="#F59997" />
+            <SolidColorBrush x:Key="WarningBrush" Color="#F2C14E" />
+            <SolidColorBrush x:Key="WarningSoftBrush" Color="#33290F" />
+            <SolidColorBrush x:Key="WarningLineBrush" Color="#5C4A16" />
+
+            <SolidColorBrush x:Key="StatusGoodBrush" Color="#0AAC23" />
+            <SolidColorBrush x:Key="StatusWarningBrush" Color="#FBB315" />
+            <SolidColorBrush x:Key="StatusCriticalBrush" Color="#DC3C3D" />
+            <SolidColorBrush x:Key="OnWarningBrush" Color="#0B0B0B" />
+
+            <SolidColorBrush x:Key="Chart1Brush" Color="#338CED" />
+            <SolidColorBrush x:Key="Chart2Brush" Color="#E76624" />
+            <SolidColorBrush x:Key="Chart3Brush" Color="#00A888" />
+            <SolidColorBrush x:Key="Chart4Brush" Color="#D28E05" />
+            <SolidColorBrush x:Key="Chart5Brush" Color="#E24D8B" />
+            <SolidColorBrush x:Key="Chart6Brush" Color="#0AAC23" />
+            <SolidColorBrush x:Key="ChartOtherBrush" Color="#5D6675" />
+            <SolidColorBrush x:Key="ChartIncomeBrush" Color="#338CED" />
+            <SolidColorBrush x:Key="ChartSpendingBrush" Color="#EB6263" />
+            <SolidColorBrush x:Key="ChartInkBrush" Color="#EEF0F4" />
+            <SolidColorBrush x:Key="ChartGridBrush" Color="#272B33" />
+            <SolidColorBrush x:Key="ChartAxisBrush" Color="#474D58" />
+            <SolidColorBrush x:Key="ChartTrackBrush" Color="#2A2F39" />
+
+            <BoxShadows x:Key="CardShadow">0 1 2 0 #33000000</BoxShadows>
+            <BoxShadows x:Key="RaisedShadow">0 8 24 -6 #80000000</BoxShadows>
+
+            <SolidColorBrush x:Key="TextControlBackground" Color="#12151A" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#12151A" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#12151A" />
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="#3A414D" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#566070" />
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="#12151A" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#20242C" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#3A414D" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#566070" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#20242C" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#3A414D" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- ============================== Shape ============================== -->
+    <CornerRadius x:Key="RadiusSm">6</CornerRadius>
+    <CornerRadius x:Key="RadiusMd">8</CornerRadius>
+    <CornerRadius x:Key="RadiusLg">12</CornerRadius>
+    <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
+
+    <!-- ============================== Space (4px grid) ============================== -->
+    <Thickness x:Key="PagePadding">32,28,32,32</Thickness>
+    <Thickness x:Key="CardPadding">20,18</Thickness>
+    <x:Double x:Key="GapSm">8</x:Double>
+    <x:Double x:Key="GapMd">16</x:Double>
+    <x:Double x:Key="GapLg">24</x:Double>
+
+    <!-- ============================== Type ============================== -->
+    <x:Double x:Key="FontDisplay">28</x:Double>
+    <x:Double x:Key="FontH1">22</x:Double>
+    <x:Double x:Key="FontH2">15</x:Double>
+    <x:Double x:Key="FontBody">13</x:Double>
+    <x:Double x:Key="FontCaption">12</x:Double>
+    <x:Double x:Key="FontOverline">11</x:Double>
+
+    <!-- Tabs sized for an app, not a settings pivot -->
+    <x:Double x:Key="TabItemHeaderFontSize">13</x:Double>
+    <x:Double x:Key="TabItemMinHeight">38</x:Double>
+    <Thickness x:Key="TabItemHeaderMargin">12,0</Thickness>
+</ResourceDictionary>

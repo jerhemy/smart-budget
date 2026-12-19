@@ -24,6 +24,13 @@ public sealed partial class BalanceCardViewModel(string title) : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasNote))]
     private string? _note;
 
+    public Controls.Tone FooterTone => IsFooterUp ? Controls.Tone.Positive : IsFooterDown ? Controls.Tone.Negative : Controls.Tone.Neutral;
+    public Controls.Tone ValueTone => Value < 0 ? Controls.Tone.Negative : Controls.Tone.Neutral;
+
+    partial void OnIsFooterUpChanged(bool value) => OnPropertyChanged(nameof(FooterTone));
+    partial void OnIsFooterDownChanged(bool value) => OnPropertyChanged(nameof(FooterTone));
+    partial void OnValueChanged(decimal value) => OnPropertyChanged(nameof(ValueTone));
+
     public bool HasNote => !string.IsNullOrEmpty(Note);
     public bool IsPositive => Value > 0;
     public bool IsNegative => Value < 0;
