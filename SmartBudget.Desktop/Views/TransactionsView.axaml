@@ -114,6 +114,24 @@
                                         </StackPanel>
                                     </Border>
                                     <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding DetectedKindText}" />
+
+                                    <StackPanel Spacing="10" IsVisible="{Binding IsCreditCard}">
+                                        <Border Classes="divider" Margin="0,4" />
+                                        <TextBlock Classes="h3" Text="Credit limit" />
+                                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                                   Text="Each day shows the balance owed. With a limit, the day panel and dashboard also show the credit you have left, and going over the limit is flagged." />
+                                        <Grid ColumnDefinitions="*,8,Auto">
+                                            <TextBox Text="{Binding CreditLimitText}" PlaceholderText="e.g. 5000">
+                                                <TextBox.KeyBindings>
+                                                    <KeyBinding Gesture="Enter" Command="{Binding SaveCreditLimitCommand}" />
+                                                </TextBox.KeyBindings>
+                                            </TextBox>
+                                            <Button Grid.Column="2" Classes="primary" Content="Save"
+                                                    Command="{Binding SaveCreditLimitCommand}" />
+                                        </Grid>
+                                        <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding CreditLimitMessage}"
+                                                   IsVisible="{Binding CreditLimitMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Flyout>
                         </Button.Flyout>
@@ -233,17 +251,21 @@
 
                 <StackPanel DockPanel.Dock="Bottom" Margin="20,12,20,20" Spacing="12">
                     <Border Classes="well">
-                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4"
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4"
                               DataContext="{Binding SelectedDay}" x:DataType="vm:CalendarDayViewModel">
                             <TextBlock Classes="secondary" Text="Deposits" />
                             <TextBlock Grid.Column="1" Classes="num" Text="{Binding Deposits, StringFormat='{}{0:C}'}" />
                             <TextBlock Grid.Row="1" Classes="secondary" Text="Charges" />
                             <TextBlock Grid.Row="1" Grid.Column="1" Classes="num" Text="{Binding Charges, StringFormat='{}{0:C}'}" />
                             <Border Grid.Row="2" Grid.ColumnSpan="2" Classes="divider" Margin="0,4" />
-                            <TextBlock Grid.Row="3" Text="Balance" FontWeight="SemiBold" />
+                            <TextBlock Grid.Row="3" Text="{Binding BalanceLabel}" FontWeight="SemiBold" />
                             <TextBlock Grid.Row="3" Grid.Column="1" FontWeight="SemiBold" Classes="money"
                                        Classes.negative="{Binding IsBalanceNegative}"
                                        Text="{Binding BalanceText}" />
+                            <TextBlock Grid.Row="4" Classes="secondary" Text="Available credit" IsVisible="{Binding HasAvailableCredit}" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Classes="money" IsVisible="{Binding HasAvailableCredit}"
+                                       Classes.negative="{Binding IsOverLimit}"
+                                       Text="{Binding AvailableCreditText}" />
                         </Grid>
                     </Border>
                     <Grid ColumnDefinitions="*,8,Auto,8,Auto,8,Auto">

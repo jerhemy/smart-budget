@@ -66,6 +66,15 @@ public sealed record Account {
     /// <summary>Money owed rather than money held. A negative balance is what is owed, not an overdraft.</summary>
     public bool IsCreditCard => (KindOverride ?? DetectedKind) == AccountKind.CreditCard;
 
+    /// <summary>
+    /// The most that can be owed on a credit card or line of credit, entered by the user. With it the app shows
+    /// available credit (limit plus the balance, which is negative while money is owed) instead of the amount owed.
+    /// </summary>
+    public long? CreditLimitCents { get; init; }
+
+    /// <summary>The limit, when this is a credit card that has one. A limit left on a bank account is ignored.</summary>
+    public long? EffectiveCreditLimitCents => IsCreditCard && CreditLimitCents is > 0 ? CreditLimitCents : null;
+
     public bool IsRenamed => OriginalName is { } original && original != Name;
 
     /// <summary>Name for a newly imported account: its type and the account number with all but the last four digits masked.</summary>

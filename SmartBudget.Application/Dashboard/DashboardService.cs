@@ -19,6 +19,12 @@ public sealed record AccountOverview(
 {
     /// <summary>A credit card or line of credit: the balance is what is owed.</summary>
     public bool IsCreditCard { get; init; }
+
+    /// <summary>The card's credit limit, when the user has set one.</summary>
+    public long? CreditLimitCents { get; init; }
+
+    /// <summary>What is left to spend on a card with a limit; negative when over it.</summary>
+    public long? AvailableCreditCents => CreditLimitCents is { } limit ? limit + BalanceCents : null;
 }
 
 public sealed record UpcomingItem(DateOnly Date, string Name, long AccountId, string AccountName, long AmountCents, RecurringCadence Cadence);
@@ -131,7 +137,11 @@ public sealed class DashboardService(
                 points[i] = await BalanceBefore(asOfMonth.AddMonths(i - 5));
             points[6] = await BalanceBefore(asOf.AddDays(1));
 
-            overviews.Add(new AccountOverview(a.Id, a.Name, balance, change30, horizons[a.Id], points) { IsCreditCard = a.IsCreditCard });
+            overviews.Add(new AccountOverview(a.Id, a.Name, balance, change30, horizons[a.Id], points)
+            {
+                IsCreditCard = a.IsCreditCard,
+                CreditLimitCents = a.EffectiveCreditLimitCents,
+            });
 
             // Daily balance a year back and a year ahead. Recurring items are only projected for
             // MaxForecastMonths past the last statement, so the line stops there instead of going flat.
@@ -149,6 +159,7 @@ public sealed class DashboardService(
                 recurringSnapshot.Series.Count(x => x.IsForecast))
             {
                 IsCreditCard = a.IsCreditCard,
+                CreditLimitCents = a.EffectiveCreditLimitCents,
             });
         }
 

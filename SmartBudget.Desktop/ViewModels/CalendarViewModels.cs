@@ -93,14 +93,34 @@ public sealed partial class CalendarDayViewModel : ViewModelBase
 
     public decimal? EndingBalance { get; }
     public bool HasBalance => EndingBalance.HasValue;
-    public string BalanceText => EndingBalance is { } b
+
+    /// <summary>On a credit card a balance below $0 is what is owed, so it is not shown as an overdraft.</summary>
+    public bool IsCreditCard { get; init; }
+
+    /// <summary>The card's credit limit, when the user has set one.</summary>
+    public decimal? CreditLimit { get; init; }
+
+    /// <summary>
+    /// The running figure shown for the day. A bank account shows its balance. A credit card shows the balance
+    /// owed the way a card statement does: a positive amount, or a negative one when the card is in credit.
+    /// </summary>
+    public decimal? ShownBalance => IsCreditCard ? -EndingBalance : EndingBalance;
+    public string BalanceLabel => IsCreditCard ? "Balance owed" : "Balance";
+    public string BalanceText => ShownBalance is { } b
         ? (IsForecast ? "≈ " : "") + b.ToString("C", CultureInfo.CurrentCulture)
         : string.Empty;
     public bool IsBalancePositive => EndingBalance > 0;
 
-    /// <summary>On a credit card a balance below $0 is what is owed, so it is not shown as an overdraft.</summary>
-    public bool IsCreditCard { get; init; }
-    public bool IsBalanceNegative => EndingBalance < 0 && !IsCreditCard;
+    /// <summary>What is left of the limit at the end of the day; null without a limit.</summary>
+    public decimal? AvailableCredit => IsCreditCard && CreditLimit is { } limit ? limit + EndingBalance : null;
+    public bool HasAvailableCredit => AvailableCredit.HasValue;
+    public string AvailableCreditText => AvailableCredit is { } a
+        ? (IsForecast ? "≈ " : "") + a.ToString("C", CultureInfo.CurrentCulture)
+        : string.Empty;
+    public bool IsOverLimit => AvailableCredit < 0;
+
+    /// <summary>Red for an overdrawn bank account or a card over its limit, never for money owed within the limit.</summary>
+    public bool IsBalanceNegative => IsCreditCard ? IsOverLimit : EndingBalance < 0;
 
     public decimal Deposits { get; }
     public decimal Charges { get; }

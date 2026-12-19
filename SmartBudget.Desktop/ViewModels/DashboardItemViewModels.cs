@@ -103,7 +103,7 @@ public sealed class AccountItemViewModel(AccountOverview a, DateOnly today, Func
     public bool IsPositive => Balance > 0;
 
     /// <summary>Red only for a bank account below $0. Owing money on a card is what a card is for.</summary>
-    public bool IsNegative => Balance < 0 && !a.IsCreditCard;
+    public bool IsNegative => a.IsCreditCard ? a.AvailableCreditCents < 0 : Balance < 0;
     public bool IsCreditCard => a.IsCreditCard;
     public bool IsBank => !a.IsCreditCard;
 
@@ -114,9 +114,20 @@ public sealed class AccountItemViewModel(AccountOverview a, DateOnly today, Func
         {
             var c = CultureInfo.CurrentCulture;
             if (!a.IsCreditCard) return Balance.ToString("C", c);
+            if (a.AvailableCreditCents is { } available)
+                return available >= 0
+                    ? $"{(available / 100m).ToString("C", c)} available"
+                    : $"{(-available / 100m).ToString("C", c)} over limit";
             return Balance > 0 ? $"{Balance.ToString("C", c)} credit" : $"{(-Balance).ToString("C", c)} owed";
         }
     }
+
+    /// <summary>For a card with a limit: "Owes $677.94 of $5,000 limit".</summary>
+    public string LimitText => a.CreditLimitCents is { } limit
+        ? (Balance < 0 ? $"Owes {(-Balance).ToString("C", CultureInfo.CurrentCulture)}" : "Nothing owed") +
+          $" of {(limit / 100m).ToString("C0", CultureInfo.CurrentCulture)} limit"
+        : string.Empty;
+    public bool HasLimit => a.CreditLimitCents is not null;
 
     public IReadOnlyList<double> Sparkline { get; } = a.BalanceHistoryCents.Select(c => c / 100.0).ToArray();
 
@@ -195,28 +206,52 @@ public sealed partial class BalanceTrendItemViewModel : ViewModelBase
     public void Show(bool forecast)
     {
         var c = CultureInfo.CurrentCulture;
-        var points = forecast ? _trend.Forecast : _trend.History;
+        static string Day(DateOnly d) => d.ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
+        string Whole(long cents) => (cents / 100m).ToString("C0", c);
+
+        // A card with a limit is charted as available credit: the limit plus the (negative) balance.
+        // Zero is then the limit itself, so "below $0" means over the limit.
+        var limit = _trend.CreditLimitCents;
+        var offset = limit ?? 0;
+        var points = (forecast ? _trend.Forecast : _trend.History)
+            .Select(p => p with { BalanceCents = p.BalanceCents + offset })
+            .ToArray();
         Points = points.Select(p => new Controls.BalanceChartPoint(p.Date, p.BalanceCents / 100m, p.IsProjected)).ToArray();
-        if (points.Count == 0) return;
+        if (points.Length == 0) return;
 
         var first = points[0];
         var last = points[^1];
         var low = points.MinBy(p => p.BalanceCents)!;
         var firstNegative = points.FirstOrDefault(p => p.BalanceCents < 0);
-        static string Day(DateOnly d) => d.ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
+        var isToday = !forecast || last.Date == _trend.Today;
 
         Value = last.BalanceCents / 100m;
         IsValueNegative = last.BalanceCents < 0;
-        ValueLabel = !forecast ? "Balance today" : last.Date == _trend.Today ? "Balance today" : $"Projected {Day(last.Date)}";
+        ValueLabel = isToday ? "Balance today" : $"Projected {Day(last.Date)}";
 
-        if (_trend.IsCreditCard)
+        if (_trend.IsCreditCard && limit is not null)
+        {
+            ValueLabel = isToday ? "Available today" : $"Available, projected {Day(last.Date)}";
+            if (firstNegative is null)
+            {
+                Status = forecast ? "Stays within limit" : "Stayed within limit";
+                StatusTone = Controls.Tone.Positive;
+            }
+            else
+            {
+                Status = firstNegative.Date == first.Date
+                    ? (forecast ? "Over limit today" : $"Over limit on {Day(first.Date)}")
+                    : $"{(forecast ? "Goes" : "Went")} over limit on {Day(firstNegative.Date)}";
+                StatusTone = Controls.Tone.Negative;
+            }
+        }
+        else if (_trend.IsCreditCard)
         {
             // Below $0 is the amount owed: say what is owed, not that the account "went negative".
             var owed = Math.Max(0, -last.BalanceCents);
-            Status = owed == 0 ? "Nothing owed" : $"{(owed / 100m).ToString("C0", c)} owed";
+            Status = owed == 0 ? "Nothing owed" : $"{Whole(owed)} owed";
             StatusTone = owed == 0 ? Controls.Tone.Positive : Controls.Tone.Neutral;
             IsValueNegative = false;
-            ValueLabel = !forecast || last.Date == _trend.Today ? "Balance today" : $"Projected {Day(last.Date)}";
         }
         else if (firstNegative is null)
         {
@@ -232,12 +267,13 @@ public sealed partial class BalanceTrendItemViewModel : ViewModelBase
         }
 
         var change = last.BalanceCents - first.BalanceCents;
-        var changeText = change == 0
-            ? "no change"
-            : $"{(change > 0 ? "▲" : "▼")} {(Math.Abs(change) / 100m).ToString("C0", c)}";
-        var lowText = _trend.IsCreditCard
-            ? $"Most owed {(Math.Max(0, -low.BalanceCents) / 100m).ToString("C0", c)} on {Day(low.Date)}"
-            : $"Low {(low.BalanceCents / 100m).ToString("C0", c)} on {Day(low.Date)}";
+        var changeText = change == 0 ? "no change" : $"{(change > 0 ? "▲" : "▼")} {Whole(Math.Abs(change))}";
+        var lowText = (_trend.IsCreditCard, limit) switch
+        {
+            (true, not null) => $"Least available {Whole(low.BalanceCents)} of {Whole(limit.Value)} limit on {Day(low.Date)}",
+            (true, null) => $"Most owed {Whole(Math.Max(0, -low.BalanceCents))} on {Day(low.Date)}",
+            _ => $"Low {Whole(low.BalanceCents)} on {Day(low.Date)}",
+        };
         Detail = $"{lowText}  •  {changeText} " +
                  (forecast ? $"by {Day(last.Date)}" : $"since {Day(first.Date)}");
         if (forecast && _trend.RecurringCount == 0)

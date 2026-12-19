@@ -156,6 +156,7 @@ public class RecurringServiceTests
         public Task<Account> CreateForImportAsync(string accountName, string externalKey, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> RenameAsync(long accountId, string name, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> SetKindAsync(long accountId, AccountKind? kind, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> SetCreditLimitAsync(long accountId, long? limitCents, CancellationToken ct) => throw new NotSupportedException();
         public Task<int> CountTransactionsAsync(long accountId, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> DeleteAsync(long accountId, CancellationToken ct) => throw new NotSupportedException();
     }

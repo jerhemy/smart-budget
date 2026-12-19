@@ -20,6 +20,9 @@ public sealed record AccountBalanceTrend(
     /// <summary>A credit card or line of credit: below $0 is the amount owed, not an overdraft.</summary>
     public bool IsCreditCard { get; init; }
 
+    /// <summary>The card's credit limit, when set: the chart then shows available credit (limit plus balance).</summary>
+    public long? CreditLimitCents { get; init; }
+
     /// <summary>The trailing year: every day up to and including today.</summary>
     public IReadOnlyList<BalancePoint> History => Points.Where(p => p.Date <= Today).ToArray();
 
