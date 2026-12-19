@@ -50,7 +50,8 @@ public sealed record DashboardSnapshot(
     IReadOnlyList<LedgerTxn> Recent,
     IReadOnlyList<Insight> Insights,
     int TransfersExcluded,
-    ExpectedIncome ExpectedIncome)
+    ExpectedIncome ExpectedIncome,
+    IReadOnlyList<AccountBalanceTrend> BalanceTrends)
 {
     /// <summary>Net for the reference month if the expected deposits arrive and nothing more is spent.</summary>
     public long NetWithExpectedIncomeCents => ThisPeriod.NetCents + ExpectedIncome.TotalCents;
@@ -104,7 +105,8 @@ public sealed class DashboardService(
 
         var ledger = new List<LedgerTxn>();
         var overviews = new List<AccountOverview>();
-        foreach (var a in all)
+        var trends = new List<AccountBalanceTrend>();
+        foreach (var (a, index) in all.Select((a, i) => (a, i)))
         {
             var rows = await transactions.GetForRangeAsync(a.Id, refMonth.AddMonths(-CashFlowMonths), tomorrow, ct);
             ledger.AddRange(rows.Select(r => new LedgerTxn(r.Id, a.Id, a.Name, r.Date, r.Description ?? "", r.AmountCents, r.Source)
@@ -126,6 +128,21 @@ public sealed class DashboardService(
             points[6] = await BalanceBefore(asOf.AddDays(1));
 
             overviews.Add(new AccountOverview(a.Id, a.Name, balance, change30, horizons[a.Id], points));
+
+            // Daily balance a year back and a year ahead. Recurring items are only projected for
+            // MaxForecastMonths past the last statement, so the line stops there instead of going flat.
+            var recurringSnapshot = snapshots[index].Snapshot;
+            var trendStart = today.AddMonths(-BalanceTrend.Months);
+            var trendEnd = horizons[a.Id] is { } h
+                ? Max(today, Min(today.AddMonths(BalanceTrend.Months), h.AddMonths(RecurringService.MaxForecastMonths)))
+                : today;
+            var changes = (await transactions.GetForRangeAsync(a.Id, trendStart, trendEnd.AddDays(1), ct))
+                .Concat(RecurringService.Project(recurringSnapshot, trendStart, trendEnd.AddDays(1)))
+                .Select(r => (r.Date, r.AmountCents));
+            trends.Add(new AccountBalanceTrend(
+                a.Id, a.Name, today,
+                BalanceTrend.Build(await BalanceBefore(trendStart), trendStart, trendEnd, Min(horizons[a.Id] ?? today, today), changes),
+                recurringSnapshot.Series.Count(x => x.IsForecast)));
         }
 
         var resolver = await categories.GetResolverAsync(snapshots.Select(s => s.Snapshot), ct);
@@ -178,7 +195,8 @@ public sealed class DashboardService(
             budget,
             upcoming, recent, insights,
             marked.Count(t => t.IsTransfer),
-            expectedIncome);
+            expectedIncome,
+            trends);
     }
 
     /// <summary>
@@ -431,6 +449,7 @@ public sealed class DashboardService(
     }
 
     private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;
+    private static DateOnly Max(DateOnly a, DateOnly b) => a > b ? a : b;
 
     private static readonly HashSet<string> PaymentWords = new(StringComparer.OrdinalIgnoreCase)
     {
