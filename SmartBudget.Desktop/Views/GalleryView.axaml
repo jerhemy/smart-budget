@@ -1,0 +1,153 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+             xmlns:c="using:SmartBudget.Desktop.Controls"
+             x:Class="SmartBudget.Desktop.Views.GalleryView"
+             x:DataType="vm:GalleryViewModel">
+
+    <!-- Living reference for the component library (debug builds). Every piece of UI in the app is built from these. -->
+    <UserControl.Styles>
+        <Style Selector="Border.swatch">
+            <Setter Property="Height" Value="44" />
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer>
+        <StackPanel Classes="page" Spacing="16" MaxWidth="1480">
+            <c:PageHeader Title="Design system"
+                          Subtitle="Tokens in Styles/Tokens.axaml, templates in Styles/ControlThemes.axaml, classes in Styles/Components.axaml."
+                          Margin="0,0,0,4">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Secondary" />
+                    <Button Classes="primary" Content="Primary" />
+                </StackPanel>
+            </c:PageHeader>
+
+            <c:Card Header="Colour" Subtitle="Roles, not hex values. Each has a Light and a Dark step.">
+                <c:TileGrid MinColumnWidth="120" Spacing="12">
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource CanvasBrush}" /><TextBlock Classes="muted" Text="Canvas" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource SurfaceBrush}" /><TextBlock Classes="muted" Text="Surface" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource SurfaceAltBrush}" /><TextBlock Classes="muted" Text="SurfaceAlt" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource SunkenBrush}" /><TextBlock Classes="muted" Text="Sunken" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource LineStrongBrush}" /><TextBlock Classes="muted" Text="LineStrong" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource TextBrush}" /><TextBlock Classes="muted" Text="Text" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource TextSecondaryBrush}" /><TextBlock Classes="muted" Text="TextSecondary" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource TextMutedBrush}" /><TextBlock Classes="muted" Text="TextMuted" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource AccentBrush}" /><TextBlock Classes="muted" Text="Accent" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource AccentSoftBrush}" /><TextBlock Classes="muted" Text="AccentSoft" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource PositiveBrush}" /><TextBlock Classes="muted" Text="Positive" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource NegativeBrush}" /><TextBlock Classes="muted" Text="Negative" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource StatusWarningBrush}" /><TextBlock Classes="muted" Text="StatusWarning" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource Chart1Brush}" /><TextBlock Classes="muted" Text="Chart1" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource Chart2Brush}" /><TextBlock Classes="muted" Text="Chart2" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource Chart3Brush}" /><TextBlock Classes="muted" Text="Chart3" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource Chart4Brush}" /><TextBlock Classes="muted" Text="Chart4" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource Chart5Brush}" /><TextBlock Classes="muted" Text="Chart5" /></StackPanel>
+                    <StackPanel Spacing="4"><Border Classes="swatch" Background="{DynamicResource Chart6Brush}" /><TextBlock Classes="muted" Text="Chart6" /></StackPanel>
+                </c:TileGrid>
+            </c:Card>
+
+            <c:TileGrid MinColumnWidth="420" MaxColumns="2">
+                <c:Card Header="Type">
+                    <StackPanel Spacing="8">
+                        <TextBlock Classes="display num" Text="$12,480.55" />
+                        <TextBlock Classes="h1" Text="Page title (h1)" />
+                        <TextBlock Classes="h2" Text="Card title (h2)" />
+                        <TextBlock Classes="h3" Text="Row title (h3)" />
+                        <TextBlock Text="Body text for descriptions and table cells." />
+                        <TextBlock Classes="secondary" Text="Secondary text for supporting detail." />
+                        <TextBlock Classes="muted" Text="Muted caption for hints and metadata." />
+                        <TextBlock Classes="overline" Text="OVERLINE · SECTION LABEL" />
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <TextBlock Classes="money positive" Text="$2,600.00" />
+                            <TextBlock Classes="money negative" Text="-$118.40" />
+                            <TextBlock Classes="money projected" Text="≈ $1,950.00" />
+                        </StackPanel>
+                    </StackPanel>
+                </c:Card>
+
+                <c:Card Header="Buttons and controls">
+                    <StackPanel Spacing="14">
+                        <WrapPanel>
+                            <Button Classes="primary" Content="Primary" Margin="0,0,8,8" />
+                            <Button Content="Secondary" Margin="0,0,8,8" />
+                            <Button Classes="ghost" Content="Ghost" Margin="0,0,8,8" />
+                            <Button Classes="danger" Content="Danger" Margin="0,0,8,8" />
+                            <Button Classes="primary" Content="Disabled" IsEnabled="False" Margin="0,0,8,8" />
+                            <Button Classes="link" Content="Link →" Margin="0,0,8,8" />
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="primary sm" Content="Small primary" />
+                            <Button Classes="sm" Content="Small" />
+                            <Button Classes="ghost icon sm"><c:Icon Data="{StaticResource Icon.Pencil}" Size="15" /></Button>
+                            <Button Classes="icon"><c:Icon Data="{StaticResource Icon.Plus}" Size="16" /></Button>
+                            <c:MonthStepper Title="December 2026" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Border Classes="segmented">
+                                <StackPanel Orientation="Horizontal">
+                                    <ToggleButton Theme="{StaticResource Segment}" Content="Categories" IsChecked="True" />
+                                    <ToggleButton Theme="{StaticResource Segment}" Content="Merchants" />
+                                </StackPanel>
+                            </Border>
+                            <c:Badge Text="Neutral" />
+                            <c:Badge Text="Accent" Tone="Accent" />
+                            <c:Badge Text="On track" Tone="Positive" />
+                            <c:Badge Text="Over" Tone="Negative" />
+                            <c:Badge Text="Close" Tone="Warning" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,12,*">
+                            <TextBox PlaceholderText="Text field" />
+                            <ComboBox Grid.Column="2" SelectedIndex="0" HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="Select option" />
+                                <ComboBoxItem Content="Another option" />
+                            </ComboBox>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <CheckBox Content="Checkbox" IsChecked="True" />
+                            <Border Classes="chip"><TextBlock Text="Groceries" /></Border>
+                            <Border Classes="chip warning"><TextBlock Text="Uncategorized" /></Border>
+                        </StackPanel>
+                        <Border Classes="banner warning"><TextBlock Text="Banner: statements end Dec 4, later balances are projected." TextWrapping="Wrap" /></Border>
+                    </StackPanel>
+                </c:Card>
+            </c:TileGrid>
+
+            <c:TileGrid MinColumnWidth="212">
+                <c:StatTile Label="Current balance" IconKind="Wallet" Value="$12,480.55" Delta="▲ $320.10 since Dec 1"
+                            DeltaTone="Positive" Trend="{Binding Trend}" />
+                <c:StatTile Label="Spending" IconKind="ArrowUpRight" Value="$3,210.40" Delta="▲ 12%" DeltaTone="Negative"
+                            Caption="vs Nov 1–18" />
+                <c:StatTile Label="Net" IconKind="Scale" Value="-$412.00" ValueTone="Negative" Caption="Overspent by 8% of income" />
+                <c:StatTile Label="Income" IconKind="ArrowDownLeft" Value="$5,200.00" Delta="no change" Caption="Month to date" />
+            </c:TileGrid>
+
+            <c:TileGrid MinColumnWidth="330" MaxColumns="3">
+                <c:Card Header="Cash flow chart" Subtitle="Income up, spending down, dot for net">
+                    <c:CashFlowChart Points="{Binding CashFlow}" Height="220" />
+                </c:Card>
+                <c:Card Header="Donut and meters">
+                    <StackPanel Spacing="16">
+                        <c:DonutChart Segments="{Binding Segments}" CenterValue="$3,200" CenterLabel="by category" Width="150" Height="150" />
+                        <c:BudgetMeter Fraction="0.45" Pace="0.6" />
+                        <c:BudgetMeter Fraction="0.93" Pace="0.6" Tone="Warning" />
+                        <c:BudgetMeter Fraction="1" Pace="0.6" Tone="Over" />
+                    </StackPanel>
+                </c:Card>
+                <c:Card Header="Mini calendar" Subtitle="Dots mark bills and income">
+                    <c:Card.Actions><Button Classes="link" Content="Action →" /></c:Card.Actions>
+                    <c:MiniCalendar Marks="{Binding Marks}" Start="{Binding Today}" />
+                </c:Card>
+            </c:TileGrid>
+
+            <c:Card Header="Empty state">
+                <c:EmptyState IconKind="Budget" Title="No budgets yet" Message="Explain what belongs here and offer the one action that fills it.">
+                    <Button Classes="primary" Content="Set up budgets" />
+                </c:EmptyState>
+            </c:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

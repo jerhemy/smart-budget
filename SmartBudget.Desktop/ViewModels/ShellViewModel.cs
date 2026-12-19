@@ -68,22 +68,28 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
 
             var entries = new List<NavEntryViewModel>
             {
-                new NavHeaderViewModel("MAIN"),
-                Item("dashboard", "Dashboard", NavActionKind.Dashboard),
-                Item("reports", "Reports"),
-                new NavHeaderViewModel("ACCOUNTS"),
+                new NavHeaderViewModel("Overview"),
+                Item("dashboard", "Dashboard", "Dashboard", NavActionKind.Dashboard),
+                Item("reports", "Reports", "Report"),
             };
 
-            entries.AddRange(accounts.Select(a => Item($"{a.Id}", a.Name, NavActionKind.Account, a.Id)));
+            if (accounts.Count > 0)
+            {
+                entries.Add(new NavHeaderViewModel("Accounts"));
+                entries.AddRange(accounts.Select(a => Item($"{a.Id}", a.Name, "Bank", NavActionKind.Account, a.Id)));
+            }
 
-            entries.Add(new NavHeaderViewModel("CREDIT CARDS"));
-            entries.Add(new NavHeaderViewModel("TOOLS"));
-            entries.Add(Item("budget", "Budgets", NavActionKind.Budgets));
-            entries.Add(Item("categories", "Categories", NavActionKind.Categories));
-            entries.Add(Item("import", "Import Statements", NavActionKind.Import));
-            entries.Add(Item("recurring", "Recurring Transactions", NavActionKind.Recurring));
-            entries.Add(new NavHeaderViewModel("SETTINGS"));
-            entries.Add(Item("options", "Options"));
+            entries.Add(new NavHeaderViewModel("Plan"));
+            entries.Add(Item("budget", "Budgets", "Budget", NavActionKind.Budgets));
+            entries.Add(Item("recurring", "Recurring", "Repeat", NavActionKind.Recurring));
+            entries.Add(Item("categories", "Categories", "Tag", NavActionKind.Categories));
+            entries.Add(new NavHeaderViewModel("Data"));
+            entries.Add(Item("import", "Import statements", "Upload", NavActionKind.Import));
+            entries.Add(new NavHeaderViewModel("App"));
+            entries.Add(Item("settings", "Settings", "Settings", NavActionKind.Settings));
+#if DEBUG
+            entries.Add(Item("gallery", "Design system", "Layers", NavActionKind.Gallery));
+#endif
 
             NavEntries.Clear();
             foreach (var e in entries)
@@ -97,8 +103,8 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
         }
     }
 
-    private NavItemViewModel Item(string id, string text, NavActionKind? kind = null, object? payload = null) =>
-        new(id, text, kind, payload, OnNavItemInvokedAsync);
+    private NavItemViewModel Item(string id, string text, string icon, NavActionKind? kind = null, object? payload = null) =>
+        new(id, text, icon, kind, payload, OnNavItemInvokedAsync);
 
     private async Task OnNavItemInvokedAsync(NavItemViewModel item)
     {
@@ -110,6 +116,8 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
             NavActionKind.Recurring => await NavigateAsync(PageKey.Recurring, new NavigationContext(AccountId: _lastAccountId)),
             NavActionKind.Categories => await NavigateAsync(PageKey.Categories, new NavigationContext()),
             NavActionKind.Budgets => await NavigateAsync(PageKey.Budgets, new NavigationContext()),
+            NavActionKind.Settings => await NavigateAsync(PageKey.Settings, new NavigationContext()),
+            NavActionKind.Gallery => await NavigateAsync(PageKey.Gallery, new NavigationContext()),
             _ => false,
         };
 
@@ -138,6 +146,7 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
             PageKey.Recurring => "recurring",
             PageKey.Categories => "categories",
             PageKey.Budgets => "budget",
+            PageKey.Settings => "settings",
             PageKey.Transactions => $"{context.AccountId}",
             _ => _selectedNavId,
         };
@@ -175,6 +184,8 @@ public sealed partial class ShellViewModel : ViewModelBase, INavigator
         PageKey.Recurring => _services.GetRequiredService<RecurringViewModel>(),
         PageKey.Categories => _services.GetRequiredService<CategoriesViewModel>(),
         PageKey.Budgets => _services.GetRequiredService<BudgetsViewModel>(),
+        PageKey.Settings => _services.GetRequiredService<SettingsViewModel>(),
+        PageKey.Gallery => _services.GetRequiredService<GalleryViewModel>(),
         _ => throw new InvalidOperationException($"No page registered for {key}"),
     };
 }

@@ -73,6 +73,14 @@ public sealed class DialogService(IClassicDesktopStyleApplicationLifetime deskto
         return await new PromptWindow(title, message, initialValue).ShowDialog<string?>(owner);
     }
 
+    /// <summary>Dialog title in the content area, in sentence case to match the designed dialogs.</summary>
+    private static TextBlock Heading(string title)
+    {
+        var heading = new TextBlock { Text = title, FontSize = 18 };
+        heading.Classes.Add("h1");
+        return heading;
+    }
+
     private sealed class PromptWindow : Window
     {
         public PromptWindow(string title, string message, string initialValue)
@@ -82,12 +90,13 @@ public sealed class DialogService(IClassicDesktopStyleApplicationLifetime deskto
             SizeToContent = SizeToContent.Height;
             CanResize = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Classes.Add("dialog");
 
             var input = new TextBox { Text = initialValue, MaxLength = 80 };
-            var ok = new Button { Content = "Save", IsDefault = true, MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
-            ok.Classes.Add("accent");
+            var ok = new Button { Content = "Save", IsDefault = true, MinWidth = 88, HorizontalContentAlignment = HorizontalAlignment.Center };
+            ok.Classes.Add("primary");
             ok.Click += (_, _) => Close(input.Text);
-            var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
+            var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 88, HorizontalContentAlignment = HorizontalAlignment.Center };
             cancel.Click += (_, _) => Close(null);
 
             Opened += (_, _) =>
@@ -98,10 +107,11 @@ public sealed class DialogService(IClassicDesktopStyleApplicationLifetime deskto
 
             Content = new StackPanel
             {
-                Margin = new Avalonia.Thickness(24, 20),
+                Margin = new Avalonia.Thickness(28, 24),
                 Spacing = 12,
                 Children =
                 {
+                    Heading(title),
                     new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                     input,
                     new StackPanel
@@ -152,9 +162,10 @@ public sealed class DialogService(IClassicDesktopStyleApplicationLifetime deskto
             SizeToContent = SizeToContent.Height;
             CanResize = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Classes.Add("dialog");
 
-            var ok = new Button { Content = okText, IsDefault = !cancelIsDefault, MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
-            if (!cancelIsDefault) ok.Classes.Add("accent");
+            var ok = new Button { Content = okText, IsDefault = !cancelIsDefault, MinWidth = 88, HorizontalContentAlignment = HorizontalAlignment.Center };
+            ok.Classes.Add(cancelIsDefault ? "danger" : "primary");
             ok.Click += (_, _) => Close(true);
 
             var buttons = new StackPanel
@@ -167,12 +178,12 @@ public sealed class DialogService(IClassicDesktopStyleApplicationLifetime deskto
 
             if (cancelText is not null)
             {
-                var cancel = new Button { Content = cancelText, IsCancel = true, MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
+                var cancel = new Button { Content = cancelText, IsCancel = true, MinWidth = 88, HorizontalContentAlignment = HorizontalAlignment.Center };
                 cancel.Click += (_, _) => Close(false);
                 if (cancelIsDefault)
                 {
                     cancel.IsDefault = true;
-                    cancel.Classes.Add("accent");
+                    cancel.Classes.Add("primary");
                     Opened += (_, _) => cancel.Focus();
                 }
                 buttons.Children.Add(cancel);
@@ -180,10 +191,11 @@ public sealed class DialogService(IClassicDesktopStyleApplicationLifetime deskto
 
             Content = new StackPanel
             {
-                Margin = new Avalonia.Thickness(24, 20),
-                Spacing = 20,
+                Margin = new Avalonia.Thickness(28, 24),
+                Spacing = 16,
                 Children =
                 {
+                    Heading(title),
                     new SelectableTextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxHeight = 400 },
                     buttons,
                 },
