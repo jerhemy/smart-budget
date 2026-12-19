@@ -40,6 +40,8 @@ public static class ServiceRegistration
         services.AddSingleton<RecurringViewModel>();
         services.AddSingleton<CategoriesViewModel>();
         services.AddSingleton<BudgetsViewModel>();
+        services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<GalleryViewModel>();
 
         return services.BuildServiceProvider();
     }

@@ -46,6 +46,22 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
     public bool IsPeriodNetPositive => PeriodNet > 0;
     public bool IsPeriodNetNegative => PeriodNet < 0;
 
+    // ---- Headline tiles ----
+    [ObservableProperty] private string _todayText = string.Empty;
+    [ObservableProperty] private Tone _netTone;
+
+    /// <summary>More income than last period is good; more spending is not.</summary>
+    [ObservableProperty] private Tone _incomeChangeTone;
+    [ObservableProperty] private Tone _spendingChangeTone;
+
+    // ---- Spending breakdown (donut + legend) ----
+    [ObservableProperty] private IReadOnlyList<DonutSegment> _spendingSegments = [];
+    [ObservableProperty] private string _spendingTotalText = string.Empty;
+
+    /// <summary>Every forecast bill and deposit in the next few weeks, for the mini calendar.</summary>
+    [ObservableProperty] private IReadOnlyList<CalendarMark> _upcomingMarks = [];
+    [ObservableProperty] private DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+
     /// <summary>Shown under the page title when "this month" is not the calendar month (stale statements).</summary>
     [ObservableProperty] private string? _referenceNote;
 
@@ -54,6 +70,8 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
     public ObservableCollection<CashFlowRowViewModel> CashFlowRows { get; } = [];
     [ObservableProperty] private bool _showCashFlowTable;
     [ObservableProperty] private string _cashFlowSummary = string.Empty;
+    [ObservableProperty] private bool _hasCashFlow;
+    [ObservableProperty] private bool _isFirstRun;
     [ObservableProperty] private string _transfersNote = string.Empty;
 
     // ---- Panels ----
@@ -99,6 +117,9 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
         var c = CultureInfo.CurrentCulture;
         string Money(long cents, string format = "C") => (cents / 100m).ToString(format, c);
 
+        Today = today;
+        TodayText = today.ToString("dddd, MMMM d", c);
+
         // Current balance card
         var history = s.BalanceHistoryCents;
         CurrentCard.Value = s.TotalBalanceCents / 100m;
@@ -140,6 +161,10 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
             ? (rate >= 0 ? $"Kept {rate:P0} of income" : $"Overspent by {-rate:P0} of income")
             : "No income yet";
 
+        NetTone = PeriodNet > 0 ? Tone.Positive : PeriodNet < 0 ? Tone.Negative : Tone.Neutral;
+        IncomeChangeTone = ChangeTone(s.ThisPeriod.IncomeCents, s.PreviousPeriod.IncomeCents, moreIsGood: true);
+        SpendingChangeTone = ChangeTone(s.ThisPeriod.SpendingCents, s.PreviousPeriod.SpendingCents, moreIsGood: false);
+
         // Deposits still expected this month, and what they would do to the net.
         var expected = s.ExpectedIncome;
         HasExpectedIncome = expected.TotalCents > 0;
@@ -166,6 +191,8 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
             .ToArray();
         Reset(CashFlowRows, s.CashFlow.Reverse().Select(m => new CashFlowRowViewModel(m)));
         var withData = s.CashFlow.Where(m => m.IncomeCents != 0 || m.SpendingCents != 0).ToArray();
+        HasCashFlow = withData.Length > 0;
+        IsFirstRun = s.Accounts.Count == 0;
         CashFlowSummary = withData.Length == 0
             ? "No transactions in the last 12 months."
             : $"Monthly average ({withData.Length} mo):  income {Money((long)withData.Average(m => m.IncomeCents), "C0")}  •  " +
@@ -187,7 +214,23 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
         Reset(TopMerchants, s.TopMerchants.Select(m => SpendItemViewModel.From(m, maxMerchant, prevLabel)));
         var topCategories = s.SpendingByCategory.Take(6).ToArray();
         var maxCategory = topCategories.Select(c => c.SpendingCents).DefaultIfEmpty(0).Max();
-        Reset(TopCategories, topCategories.Select(c => SpendItemViewModel.From(c, maxCategory, prevLabel)));
+        Reset(TopCategories, topCategories.Select((c, i) => SpendItemViewModel.From(c, maxCategory, prevLabel, ChartSlots[i])));
+
+        // Donut: the same six categories in the same colours, everything else folded into "Other".
+        var categoryTotal = s.SpendingByCategory.Sum(x => Math.Max(0, x.SpendingCents));
+        var segments = topCategories
+            .Where(x => x.SpendingCents > 0)
+            .Select((x, i) => new DonutSegment(x.Name, x.SpendingCents / 100.0, ChartSlots[i], Money(x.SpendingCents)))
+            .ToList();
+        var otherCents = categoryTotal - topCategories.Sum(x => Math.Max(0, x.SpendingCents));
+        if (otherCents > 0)
+            segments.Add(new DonutSegment("Other categories", otherCents / 100.0, "ChartOtherBrush", Money(otherCents)));
+        SpendingSegments = segments;
+        SpendingTotalText = Money(categoryTotal, "C0");
+
+        UpcomingMarks = s.Upcoming
+            .Select(u => new CalendarMark(u.Date, $"{u.Name}  {Money(u.AmountCents)}", u.AmountCents > 0))
+            .ToArray();
         TopSpendingSubtitle = PeriodTitle;
 
         BuildBudgets(s.Budget);
@@ -224,7 +267,10 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
         BudgetRemaining = remaining >= 0 ? $"{(remaining / 100m).ToString("C0", c)} left" : $"Over by {(-remaining / 100m).ToString("C0", c)}";
         BudgetFraction = b.TotalBudgetCents > 0 ? (double)b.TotalSpentBudgetedCents / b.TotalBudgetCents : 0;
         BudgetPace = b.IsInProgress ? b.Elapsed : -1;
-        BudgetTone = IsBudgetOver ? MeterTone.Over : BudgetFraction >= 0.9 ? MeterTone.Warning : MeterTone.Normal;
+        // Same rule as the Budgets page, so the two meters never disagree.
+        BudgetTone = IsBudgetOver ? MeterTone.Over
+            : BudgetFraction >= 0.9 || (b.IsInProgress && BudgetFraction > b.Elapsed + 0.1) ? MeterTone.Warning
+            : MeterTone.Normal;
         Reset(BudgetRows, b.Budgeted.OrderByDescending(l => l.UsedFraction).Take(6).Select(l => new BudgetRowViewModel(l, b, false)));
     }
 
@@ -257,9 +303,19 @@ public sealed partial class DashboardViewModel(DashboardService dashboard, INavi
         _ => Task.CompletedTask,
     };
 
+    /// <summary>Categorical chart tokens in their fixed order; a row keeps its slot in the legend and the ring.</summary>
+    private static readonly string[] ChartSlots =
+        ["Chart1Brush", "Chart2Brush", "Chart3Brush", "Chart4Brush", "Chart5Brush", "Chart6Brush"];
+
+    private static Tone ChangeTone(long current, long previous, bool moreIsGood)
+    {
+        if (previous == 0 || current == previous) return Tone.Neutral;
+        return current > previous == moreIsGood ? Tone.Positive : Tone.Negative;
+    }
+
     private static string ChangeText(long current, long previous)
     {
-        if (previous == 0) return current == 0 ? "—" : "new";
+        if (previous == 0) return current == 0 ? string.Empty : "new";
         var change = (double)(current - previous) / previous;
         return Math.Abs(change) < 0.005 ? "no change" : $"{(change > 0 ? "▲" : "▼")} {Math.Abs(change):P0}";
     }

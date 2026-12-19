@@ -101,7 +101,7 @@ public sealed partial class BudgetsViewModel(
         TotalTone = IsTotalOver ? MeterTone.Over : TotalFraction >= 0.9 || (d.IsInProgress && TotalFraction > d.Elapsed + 0.1) ? MeterTone.Warning : MeterTone.Normal;
 
         PaceNote = d.IsInProgress
-            ? $"Through {d.AsOf:MMM d} ({d.Elapsed:P0} of the month). The black tick marks an even pace."
+            ? $"Through {d.AsOf:MMM d} ({d.Elapsed:P0} of the month). The tick marks an even pace."
             : $"Complete month ({d.Month:MMM 1}–{d.Month.AddMonths(1).AddDays(-1):MMM d}).";
 
         IncomeNote = d.AverageIncomeCents > 0

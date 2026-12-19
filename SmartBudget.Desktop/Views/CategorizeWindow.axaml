@@ -3,20 +3,26 @@
         xmlns:vm="using:SmartBudget.Desktop.ViewModels"
         x:Class="SmartBudget.Desktop.Views.CategorizeWindow"
         x:DataType="vm:CategorizeViewModel"
+        Classes="dialog"
         Title="Categorize Transaction"
         Icon="/Assets/SmartBudget.ico"
         Width="500" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner">
 
-    <StackPanel Margin="24,16" Spacing="12">
-        <TextBlock Text="Categorize Transaction" FontSize="19" FontWeight="Bold" />
-        <StackPanel Spacing="2">
-            <TextBlock Text="{Binding Description}" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding Details}" Foreground="{StaticResource MutedTextBrush}" />
-        </StackPanel>
+    <StackPanel Margin="28,24" Spacing="16">
+        <TextBlock Classes="h1" FontSize="18" Text="Categorize transaction" />
+        <Border Classes="well">
+            <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Description}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Classes="muted" Text="{Binding Details}" />
+            </StackPanel>
+        </Border>
 
-        <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}"
-                  HorizontalAlignment="Stretch" MaxDropDownHeight="400" />
+        <StackPanel Spacing="6">
+            <TextBlock Classes="fieldLabel" Text="Category" />
+            <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}"
+                      HorizontalAlignment="Stretch" MaxDropDownHeight="400" />
+        </StackPanel>
 
         <CheckBox IsChecked="{Binding ApplyToMerchant}" IsEnabled="{Binding CanApplyToMerchant}">
             <TextBlock TextWrapping="Wrap"
@@ -24,8 +30,8 @@
         </CheckBox>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
-            <Button Classes="accent" Content="Save" Command="{Binding SaveCommand}" IsDefault="True" />
-            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button Classes="primary" Content="Save" Command="{Binding SaveCommand}" IsDefault="True" MinWidth="88" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="88" />
         </StackPanel>
     </StackPanel>
 </Window>

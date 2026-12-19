@@ -3,38 +3,45 @@
         xmlns:vm="using:SmartBudget.Desktop.ViewModels"
         x:Class="SmartBudget.Desktop.Views.TransactionEditorWindow"
         x:DataType="vm:TransactionEditorViewModel"
+        Classes="dialog"
         Title="{Binding Heading}"
         Icon="/Assets/SmartBudget.ico"
         Width="480" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner">
 
-    <StackPanel Margin="24,16" Spacing="12">
-        <TextBlock Text="{Binding Heading}" FontSize="19" FontWeight="Bold" />
+    <StackPanel Margin="28,24" Spacing="14">
+        <TextBlock Classes="h1" FontSize="18" Text="{Binding Heading}" />
 
-        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
-            <TextBlock Text="Date" VerticalAlignment="Center" />
-            <CalendarDatePicker Grid.Column="1" SelectedDate="{Binding Date}" HorizontalAlignment="Stretch" />
-
-            <TextBlock Grid.Row="1" Text="Description" VerticalAlignment="Center" />
-            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Description}" />
-
-            <TextBlock Grid.Row="2" Text="Memo" VerticalAlignment="Center" />
-            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Memo}" />
-
-            <TextBlock Grid.Row="3" Text="Amount" VerticalAlignment="Center" />
-            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding AmountText}"
-                     PlaceholderText="e.g. 12.50 (deposit) or -25.00 (charge)" />
-
-            <TextBlock Grid.Row="4" Text="Category" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding CategoryOptions}"
-                      SelectedItem="{Binding SelectedCategory}" HorizontalAlignment="Stretch" MaxDropDownHeight="360" />
+        <StackPanel Spacing="6">
+            <TextBlock Classes="fieldLabel" Text="Date" />
+            <CalendarDatePicker SelectedDate="{Binding Date}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+            <TextBlock Classes="fieldLabel" Text="Description" />
+            <TextBox Text="{Binding Description}" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+            <TextBlock Classes="fieldLabel" Text="Memo" />
+            <TextBox Text="{Binding Memo}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="150,12,*">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="fieldLabel" Text="Amount" />
+                <TextBox Text="{Binding AmountText}" PlaceholderText="-25.00" HorizontalContentAlignment="Right" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+                <TextBlock Classes="fieldLabel" Text="Category" />
+                <ComboBox ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}"
+                          HorizontalAlignment="Stretch" MaxDropDownHeight="360" />
+            </StackPanel>
         </Grid>
+        <TextBlock Classes="muted" Text="Positive for a deposit (12.50), negative for a charge (-25.00)." />
 
-        <TextBlock Classes="error" Text="{Binding Error}" MinHeight="20" />
+        <TextBlock Classes="error" Text="{Binding Error}" MinHeight="18" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Classes="accent" Content="Save" Command="{Binding SaveCommand}" IsDefault="True" />
-            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button Classes="primary" Content="Save" Command="{Binding SaveCommand}" IsDefault="True" MinWidth="88" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="88" />
         </StackPanel>
     </StackPanel>
 </Window>

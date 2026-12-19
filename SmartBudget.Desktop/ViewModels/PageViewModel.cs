@@ -8,6 +8,8 @@ public enum PageKey
     Recurring,
     Categories,
     Budgets,
+    Settings,
+    Gallery,
 }
 
 public sealed record NavigationContext(long? AccountId = null, object? Payload = null);

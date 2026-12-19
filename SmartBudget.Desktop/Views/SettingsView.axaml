@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+             xmlns:c="using:SmartBudget.Desktop.Controls"
+             x:Class="SmartBudget.Desktop.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <ScrollViewer>
+        <StackPanel Classes="page" MaxWidth="760" HorizontalAlignment="Left" Spacing="16">
+            <c:PageHeader Title="{Binding Title}" Subtitle="How SmartBudget looks and where it keeps your data." Margin="0,0,0,4" />
+
+            <c:Card Header="Appearance" Subtitle="System follows your computer's light or dark setting.">
+                <Border Classes="segmented" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                        <ToggleButton Theme="{StaticResource Segment}" IsChecked="{Binding IsSystem, Mode=OneWay}"
+                                      Command="{Binding SetThemeCommand}" CommandParameter="System" MinHeight="30" Padding="14,0">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <c:Icon Data="{StaticResource Icon.Monitor}" Size="15" />
+                                <TextBlock Text="System" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton Theme="{StaticResource Segment}" IsChecked="{Binding IsLight, Mode=OneWay}"
+                                      Command="{Binding SetThemeCommand}" CommandParameter="Light" MinHeight="30" Padding="14,0">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <c:Icon Data="{StaticResource Icon.Sun}" Size="15" />
+                                <TextBlock Text="Light" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton Theme="{StaticResource Segment}" IsChecked="{Binding IsDark, Mode=OneWay}"
+                                      Command="{Binding SetThemeCommand}" CommandParameter="Dark" MinHeight="30" Padding="14,0">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <c:Icon Data="{StaticResource Icon.Moon}" Size="15" />
+                                <TextBlock Text="Dark" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </StackPanel>
+                </Border>
+            </c:Card>
+
+            <c:Card Header="Data" Subtitle="Your accounts and transactions are stored on this computer only.">
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="fieldLabel" Text="Database folder" />
+                    <Border Classes="well">
+                        <SelectableTextBlock Text="{Binding DataDirectory}" TextWrapping="Wrap" />
+                    </Border>
+                </StackPanel>
+            </c:Card>
+
+            <c:Card Header="About">
+                <StackPanel Spacing="2">
+                    <TextBlock FontWeight="SemiBold">
+                        <Run Text="SmartBudget" />
+                        <Run Text="{Binding Updates.VersionText}" />
+                    </TextBlock>
+                    <TextBlock Classes="muted" Text="{Binding Updates.VersionTip}" TextWrapping="Wrap" />
+                </StackPanel>
+            </c:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

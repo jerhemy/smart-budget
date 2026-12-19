@@ -48,6 +48,9 @@ public sealed class InsightItemViewModel(Insight insight, Func<Insight, Task> on
 public sealed class UpcomingItemViewModel(UpcomingItem item)
 {
     public string DateText => item.Date.ToString("ddd, MMM d", CultureInfo.CurrentCulture);
+    public string DayText => item.Date.Day.ToString(CultureInfo.CurrentCulture);
+    public string MonthText => item.Date.ToString("MMM", CultureInfo.CurrentCulture).ToUpper(CultureInfo.CurrentCulture);
+    public string WeekdayText => item.Date.ToString("dddd", CultureInfo.CurrentCulture);
     public string Name => item.Name;
     public string AccountName => item.AccountName;
     public decimal Amount => item.AmountCents / 100m;
@@ -61,8 +64,14 @@ public sealed class SpendItemViewModel(string name, string? subtitle, long spend
     public static SpendItemViewModel From(MerchantSpend m, long max, string prev) =>
         new(m.Name, null, m.SpendingCents, m.PreviousSpendingCents, m.Count, max, prev);
 
-    public static SpendItemViewModel From(CategorySpend c, long max, string prev) =>
-        new(c.Name, string.IsNullOrEmpty(c.GroupName) ? null : c.GroupName, c.SpendingCents, c.PreviousSpendingCents, c.Count, max, prev);
+    public static SpendItemViewModel From(CategorySpend c, long max, string prev, string brushKey) =>
+        new(c.Name, string.IsNullOrEmpty(c.GroupName) ? null : c.GroupName, c.SpendingCents, c.PreviousSpendingCents, c.Count, max, prev)
+        {
+            BrushKey = brushKey,
+        };
+
+    /// <summary>Chart token for this row's legend key and donut slice.</summary>
+    public string BrushKey { get; init; } = "Chart1Brush";
 
     public string Name => name;
     public string? Subtitle => subtitle;

@@ -16,22 +16,10 @@ public sealed record CashFlowPoint(string Label, string LongLabel, decimal Incom
 /// Follows the dataviz mark specs: bars ≤ 24px, 4px rounded data end, square at the baseline,
 /// recessive grid, hover tooltip (values are also available in the table view).
 /// </summary>
-public sealed class CashFlowChart : Control
+public sealed class CashFlowChart : DrawnControl
 {
     public static readonly StyledProperty<IReadOnlyList<CashFlowPoint>?> PointsProperty =
         AvaloniaProperty.Register<CashFlowChart, IReadOnlyList<CashFlowPoint>?>(nameof(Points));
-
-    // Reference palette: categorical blue / red pair for income vs spending; ink for net.
-    public static readonly IBrush IncomeBrush = new SolidColorBrush(Color.Parse("#2a78d6"));
-    public static readonly IBrush SpendingBrush = new SolidColorBrush(Color.Parse("#e34948"));
-    public static readonly IBrush NetBrush = new SolidColorBrush(Color.Parse("#1f2328"));
-
-    private static readonly IBrush TextBrush = new SolidColorBrush(Color.Parse("#52514e"));
-    private static readonly IBrush HoverBrush = new SolidColorBrush(Color.Parse("#f1f3f6"));
-    private static readonly Pen GridPen = new(new SolidColorBrush(Color.Parse("#ececec")), 1);
-    private static readonly Pen ZeroPen = new(new SolidColorBrush(Color.Parse("#bdbdbd")), 1);
-    private static readonly Pen RingPen = new(Brushes.White, 2);
-    private static readonly Typeface Typeface = new(FontFamily.Default);
 
     private const double Left = 56, Right = 8, Top = 10, Bottom = 24;
     private int _hover = -1;
@@ -54,40 +42,53 @@ public sealed class CashFlowChart : Control
         var h = Bounds.Height - Top - Bottom;
         if (w <= 0 || h <= 0) return;
 
+        var incomeBrush = this.Brush("ChartIncomeBrush");
+        var spendingBrush = this.Brush("ChartSpendingBrush");
+        var netBrush = this.Brush("ChartInkBrush");
+        var textBrush = this.Brush("TextMutedBrush");
+        var gridPen = new Pen(this.Brush("ChartGridBrush"), 1);
+        var zeroPen = new Pen(this.Brush("ChartAxisBrush"), 1);
+        var ringPen = new Pen(this.Brush("SurfaceBrush"), 2);
+        var typeface = this.Typeface();
+
         var max = NiceCeiling((double)points.Max(p => Math.Max(Math.Max(p.Income, p.Spending), Math.Abs(p.Net))));
         var zeroY = Top + h / 2;
         var scale = h / 2 / max;
         var slot = w / points.Count;
 
         if (_hover >= 0 && _hover < points.Count)
-            ctx.FillRectangle(HoverBrush, new Rect(Left + slot * _hover, Top, slot, h));
+            ctx.DrawRectangle(this.Brush("SurfaceAltBrush"), null, new Rect(Left + slot * _hover, Top, slot, h), 6, 6);
 
         // Grid + y labels at ±max, ±max/2, 0
         foreach (var v in new[] { max, max / 2, 0, -max / 2, -max })
         {
-            var y = zeroY - v * scale;
-            ctx.DrawLine(v == 0 ? ZeroPen : GridPen, new Point(Left, y), new Point(Left + w, y));
-            var label = Text(Compact(v), 11);
-            ctx.DrawText(label, new Point(Left - 8 - label.Width, y - label.Height / 2));
+            var y = Math.Round(zeroY - v * scale) + 0.5;
+            ctx.DrawLine(v == 0 ? zeroPen : gridPen, new Point(Left, y), new Point(Left + w, y));
+            var label = Text(Compact(v), typeface, textBrush);
+            ctx.DrawText(label, new Point(Left - 10 - label.Width, y - label.Height / 2));
         }
 
         var barW = Math.Min(24, slot * 0.3);
+        var labelEnd = double.NegativeInfinity; // month labels that would collide are skipped
         for (var i = 0; i < points.Count; i++)
         {
             var p = points[i];
             var cx = Left + slot * i + slot / 2;
 
             var incomeH = (double)p.Income * scale;
-            if (incomeH > 0.5) ctx.DrawGeometry(IncomeBrush, null, Bar(cx - 1 - barW, zeroY, barW, incomeH, up: true));
+            if (incomeH > 0.5) ctx.DrawGeometry(incomeBrush, null, Bar(cx - 1 - barW, zeroY, barW, incomeH, up: true));
 
             var spendH = (double)p.Spending * scale;
-            if (spendH > 0.5) ctx.DrawGeometry(SpendingBrush, null, Bar(cx + 1, zeroY, barW, spendH, up: false));
+            if (spendH > 0.5) ctx.DrawGeometry(spendingBrush, null, Bar(cx + 1, zeroY, barW, spendH, up: false));
 
             var netY = zeroY - (double)p.Net * scale;
-            ctx.DrawEllipse(NetBrush, RingPen, new Point(cx, netY), 4.5, 4.5);
+            ctx.DrawEllipse(netBrush, ringPen, new Point(cx, netY), 4.5, 4.5);
 
-            var month = Text(p.Label, 11);
-            ctx.DrawText(month, new Point(cx - month.Width / 2, Top + h + 6));
+            var month = Text(p.Label, typeface, textBrush);
+            var monthX = cx - month.Width / 2;
+            if (monthX < labelEnd + 6) continue;
+            ctx.DrawText(month, new Point(monthX, Top + h + 8));
+            labelEnd = monthX + month.Width;
         }
     }
 
@@ -155,8 +156,8 @@ public sealed class CashFlowChart : Control
         InvalidateVisual();
     }
 
-    private static FormattedText Text(string s, double size) =>
-        new(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface, size, TextBrush);
+    private static FormattedText Text(string s, Typeface typeface, IBrush brush) =>
+        new(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 11, brush);
 
     private static double NiceCeiling(double v)
     {

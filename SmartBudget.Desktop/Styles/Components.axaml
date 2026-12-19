@@ -1,0 +1,287 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:SmartBudget.Desktop.Controls">
+
+    <!--
+        Shared style classes. Together with Styles/ControlThemes.axaml this is the whole component library;
+        a view should not need a <UserControl.Styles> block for anything listed here.
+
+        Text         h1 h2 h3 body secondary muted caption overline num
+        Money        money (+ positive / negative), projected, warn
+        Surfaces     Border.well  Border.banner (+ warning / danger)  Border.segmented  Border.chip
+                     Border.divider  Border.tableHeader  Border.iconBadge (+ good / warning / critical)
+        Rows         Button.row  ListBox.rows
+        Scaffolding  ScrollViewer.page / DockPanel.page (page padding)  ScrollViewer.inset
+    -->
+
+    <!-- ============================== Base ============================== -->
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{DynamicResource CanvasBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+    </Style>
+    <Style Selector="Window.dialog">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    </Style>
+    <Style Selector="UserControl">
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+    </Style>
+
+    <!-- ============================== Text ============================== -->
+    <Style Selector="TextBlock.h1">
+        <Setter Property="FontSize" Value="{StaticResource FontH1}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+        <Setter Property="FontSize" Value="{StaticResource FontH2}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.h3">
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.display">
+        <Setter Property="FontSize" Value="{StaticResource FontDisplay}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+        <Setter Property="FontSize" Value="{StaticResource FontCaption}" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+        <Setter Property="FontSize" Value="{StaticResource FontCaption}" />
+    </Style>
+    <Style Selector="TextBlock.overline">
+        <Setter Property="FontSize" Value="{StaticResource FontOverline}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.6" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+    <!-- Columns of figures line up digit for digit -->
+    <Style Selector="TextBlock.num, TextBlock.money">
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+
+    <!-- Signed money: direction is carried by the sign as well as the colour -->
+    <Style Selector="TextBlock.money.negative">
+        <Setter Property="Foreground" Value="{DynamicResource NegativeBrush}" />
+    </Style>
+    <Style Selector="TextBlock.money.positive">
+        <Setter Property="Foreground" Value="{DynamicResource PositiveBrush}" />
+    </Style>
+    <Style Selector="TextBlock.projected">
+        <Setter Property="FontStyle" Value="Italic" />
+        <Setter Property="Opacity" Value="0.7" />
+    </Style>
+    <Style Selector="TextBlock.warn">
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+    <Style Selector="TextBlock.over">
+        <Setter Property="Foreground" Value="{DynamicResource NegativeBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.error">
+        <Setter Property="Foreground" Value="{DynamicResource NegativeBrush}" />
+        <Setter Property="FontSize" Value="{StaticResource FontCaption}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.fieldLabel">
+        <Setter Property="FontSize" Value="{StaticResource FontCaption}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+
+    <!-- ============================== Page scaffolding ============================== -->
+    <Style Selector="DockPanel.page, StackPanel.page, Grid.page">
+        <Setter Property="Margin" Value="{StaticResource PagePadding}" />
+    </Style>
+
+    <!-- ============================== Surfaces ============================== -->
+    <!-- A recessed area inside a card: summaries, footers, code -->
+    <Style Selector="Border.well">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+        <Setter Property="Padding" Value="14,12" />
+    </Style>
+
+    <Style Selector="Border.divider">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+    </Style>
+
+    <!-- Inline notice. Default is informational; add .warning or .danger -->
+    <Style Selector="Border.banner">
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+        <Setter Property="Padding" Value="14,10" />
+    </Style>
+    <Style Selector="Border.banner.warning">
+        <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.banner.warning TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+    <Style Selector="Border.banner.danger">
+        <Setter Property="Background" Value="{DynamicResource NegativeSoftBrush}" />
+    </Style>
+
+    <!-- Scrolling list inside a card: keeps the overlay scrollbar off the content -->
+    <Style Selector="ScrollViewer.inset">
+        <Setter Property="Padding" Value="0,0,14,0" />
+    </Style>
+
+    <!-- Segmented switch: a track holding ToggleButtons with Theme=Segment -->
+    <Style Selector="Border.segmented">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Chip: a quiet inline tag (category, source) -->
+    <Style Selector="Border.chip">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.chip > TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource FontOverline}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Border.chip.warning">
+        <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+    </Style>
+    <Style Selector="Border.chip.warning > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+
+    <!-- Round status icon: colour + glyph, always next to the word -->
+    <Style Selector="Border.iconBadge">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}" />
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentTextBrush}" />
+    </Style>
+    <Style Selector="Border.iconBadge c|Icon">
+        <Setter Property="Size" Value="15" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.iconBadge.good">
+        <Setter Property="Background" Value="{DynamicResource PositiveSoftBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource PositiveBrush}" />
+    </Style>
+    <Style Selector="Border.iconBadge.warning">
+        <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+    <Style Selector="Border.iconBadge.critical">
+        <Setter Property="Background" Value="{DynamicResource NegativeSoftBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource NegativeBrush}" />
+    </Style>
+    <Style Selector="Border.iconBadge.neutral">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+
+    <!-- ============================== Tables and rows ============================== -->
+    <Style Selector="Border.tableHeader">
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="20,0,20,10" />
+    </Style>
+    <Style Selector="Border.tableHeader TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource FontOverline}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.5" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+
+    <!-- Clickable row (Theme=PlainButton) -->
+    <Style Selector="Button.row">
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+    </Style>
+    <Style Selector="Button.row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+    </Style>
+
+    <!-- Selectable list -->
+    <Style Selector="ListBox">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="8,4" />
+    </Style>
+    <Style Selector="ListBoxItem">
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+        <Setter Property="Padding" Value="12,9" />
+        <Setter Property="Margin" Value="0,1" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AccentSoftHoverBrush}" />
+    </Style>
+
+    <!-- ============================== Inputs ============================== -->
+    <Style Selector="TextBox">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+    </Style>
+    <Style Selector="ComboBox">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+    </Style>
+    <Style Selector="CalendarDatePicker">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+    </Style>
+    <Style Selector="CheckBox">
+        <Setter Property="FontSize" Value="{StaticResource FontBody}" />
+    </Style>
+
+    <!-- Thin meter for shares of a total -->
+    <Style Selector="ProgressBar.share">
+        <Setter Property="MinHeight" Value="6" />
+        <Setter Property="Height" Value="6" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Foreground" Value="{DynamicResource Chart1Brush}" />
+        <Setter Property="Background" Value="{DynamicResource ChartTrackBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.share.income">
+        <Setter Property="Foreground" Value="{DynamicResource Chart3Brush}" />
+    </Style>
+    <Style Selector="ProgressBar.share.uncategorized">
+        <Setter Property="Foreground" Value="{DynamicResource ChartOtherBrush}" />
+    </Style>
+
+    <!-- ============================== Tabs ============================== -->
+    <Style Selector="TabItem">
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+    <Style Selector="TabItem:selected">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+
+    <!-- ============================== Tooltips ============================== -->
+    <Style Selector="ToolTip">
+        <Setter Property="FontSize" Value="{StaticResource FontCaption}" />
+        <Setter Property="Padding" Value="10,8" />
+    </Style>
+</Styles>

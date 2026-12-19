@@ -30,6 +30,7 @@ public partial class App : Avalonia.Application
             var dialogs = new DialogService(desktop);
             AppLog.Info("App", $"Settings file: {JsonSettingsStore.DefaultPath}");
             var settings = store.Load();
+            ThemeService.Apply(settings?.Theme);
 
             if (settings is null || string.IsNullOrWhiteSpace(settings.DataDirectory))
             {

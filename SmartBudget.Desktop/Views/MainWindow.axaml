@@ -1,93 +1,101 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SmartBudget.Desktop.ViewModels"
+        xmlns:c="using:SmartBudget.Desktop.Controls"
         xmlns:app="clr-namespace:SmartBudget.Application.Services;assembly=SmartBudget.Application"
         x:Class="SmartBudget.Desktop.Views.MainWindow"
         x:DataType="vm:ShellViewModel"
         Title="SmartBudget"
         Icon="/Assets/SmartBudget.ico"
-        Width="1440" Height="900" MinWidth="1000" MinHeight="640"
-        WindowStartupLocation="CenterScreen"
-        Background="White">
+        Width="1440" Height="900" MinWidth="1040" MinHeight="660"
+        WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
-        <!-- Side navigation, colours from the WinForms SideNavTheme -->
-        <Style Selector="TextBlock.navHeader">
-            <Setter Property="Foreground" Value="#A0B4C8" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Margin" Value="20,18,12,6" />
-        </Style>
+        <!-- Side navigation -->
         <Style Selector="Button.navItem">
-            <Setter Property="Foreground" Value="#DCE6F0" />
-            <Setter Property="Height" Value="38" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
         </Style>
         <Style Selector="Button.navItem:pointerover">
-            <Setter Property="Background" Value="#1C3146" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         </Style>
         <Style Selector="Button.navItem.selected">
-            <Setter Property="Background" Value="#1C3146" />
+            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+        </Style>
+        <Style Selector="Button.navItem.selected TextBlock.navText">
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Button.navItem:disabled">
-            <Setter Property="Foreground" Value="#8296AA" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
             <Setter Property="Cursor" Value="Arrow" />
-        </Style>
-        <Style Selector="Button.navItem Border.stripe">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.navItem.selected Border.stripe">
-            <Setter Property="Background" Value="#0096FF" />
         </Style>
     </Window.Styles>
 
-    <Grid ColumnDefinitions="260,*">
-        <Border Background="#162535" BorderBrush="#23374B" BorderThickness="0,0,1,0">
+    <Grid ColumnDefinitions="248,*">
+        <!-- ============================== Sidebar ============================== -->
+        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}"
+                BorderThickness="0,0,1,0">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="SmartBudget" Foreground="White"
-                           FontSize="20" FontWeight="Bold" Margin="20,22,20,6" />
+                <!-- Brand -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="20,22,20,14">
+                    <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusMd}"
+                            Background="{DynamicResource AccentBrush}">
+                        <c:Icon Data="{StaticResource Icon.Wallet}" Size="17" Foreground="{DynamicResource OnAccentBrush}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="SmartBudget" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
 
                 <!-- Version, and the update notice when a newer release is on GitHub -->
-                <Border DockPanel.Dock="Bottom" BorderBrush="#23374B" BorderThickness="0,1,0,0"
-                        Padding="20,10,20,12">
-                    <StackPanel Spacing="6">
-                        <StackPanel Spacing="6" IsVisible="{Binding Updates.HasNotice}">
-                            <TextBlock Text="{Binding Updates.AvailableText}" Foreground="White"
-                                       FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding Updates.Error}" Foreground="#FF9A9A" FontSize="11"
-                                       TextWrapping="Wrap" IsVisible="{Binding Updates.IsFailed}" />
-                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Updates.CanUpdate}">
-                                <Button Content="{Binding Updates.UpdateButtonText}"
-                                        Command="{Binding Updates.UpdateCommand}" />
-                                <Button Theme="{StaticResource PlainButton}" Command="{Binding Updates.OpenReleaseNotesCommand}"
-                                        VerticalAlignment="Center">
-                                    <TextBlock Text="What's new" Foreground="#6FC1FF" TextDecorations="Underline" />
-                                </Button>
+                <StackPanel DockPanel.Dock="Bottom" Margin="12,8,12,14" Spacing="10">
+                    <Border Classes="well" IsVisible="{Binding Updates.HasNotice}">
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <c:Icon Data="{StaticResource Icon.Sparkle}" Size="15"
+                                        Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                                <TextBlock Text="{Binding Updates.AvailableText}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                           MaxWidth="170" />
                             </StackPanel>
-                            <StackPanel Spacing="4" IsVisible="{Binding Updates.IsDownloading}">
-                                <TextBlock Text="Downloading…" Foreground="#DCE6F0" FontSize="11" />
-                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding Updates.Progress}" />
+                            <TextBlock Classes="error" Text="{Binding Updates.Error}" IsVisible="{Binding Updates.IsFailed}" />
+                            <StackPanel Spacing="6" IsVisible="{Binding Updates.CanUpdate}">
+                                <Button Classes="primary sm" Content="{Binding Updates.UpdateButtonText}"
+                                        Command="{Binding Updates.UpdateCommand}" HorizontalAlignment="Stretch" />
+                                <Button Classes="link" Content="What's new" Command="{Binding Updates.OpenReleaseNotesCommand}"
+                                        HorizontalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Spacing="6" IsVisible="{Binding Updates.IsDownloading}">
+                                <TextBlock Classes="muted" Text="Downloading…" />
+                                <ProgressBar Classes="share" Minimum="0" Maximum="100" Value="{Binding Updates.Progress}" />
                             </StackPanel>
                         </StackPanel>
-                        <TextBlock Text="{Binding Updates.VersionText}" Foreground="#8296AA" FontSize="11"
-                                   ToolTip.Tip="{Binding Updates.VersionTip}" />
-                    </StackPanel>
-                </Border>
+                    </Border>
+                    <TextBlock Classes="muted" Text="{Binding Updates.VersionText}" Margin="10,0"
+                               ToolTip.Tip="{Binding Updates.VersionTip}" />
+                </StackPanel>
+
                 <ScrollViewer>
-                    <ItemsControl ItemsSource="{Binding NavEntries}" Margin="0,0,0,16">
+                    <ItemsControl ItemsSource="{Binding NavEntries}" Margin="12,0,12,12">
                         <ItemsControl.DataTemplates>
                             <DataTemplate DataType="vm:NavHeaderViewModel">
-                                <TextBlock Classes="navHeader" Text="{Binding Text}" />
+                                <TextBlock Classes="overline" Text="{Binding Text}" Margin="10,18,10,6" />
                             </DataTemplate>
                             <DataTemplate DataType="vm:NavItemViewModel">
                                 <Button Theme="{StaticResource PlainButton}" Classes="navItem"
                                         Classes.selected="{Binding IsSelected}"
                                         Command="{Binding InvokeCommand}"
                                         ToolTip.Tip="{Binding ToolTip}" ToolTip.ShowOnDisabled="True">
-                                    <DockPanel>
-                                        <Border Classes="stripe" Width="4" DockPanel.Dock="Left" />
-                                        <TextBlock Text="{Binding Text}" VerticalAlignment="Center"
-                                                   Margin="16,0,12,0" TextTrimming="CharacterEllipsis" />
-                                    </DockPanel>
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <c:Icon Kind="{Binding Icon}" Size="17" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="navText" Text="{Binding Text}"
+                                                   VerticalAlignment="Center" Margin="10,0,8,0"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <c:Badge Grid.Column="2" Text="Soon" IsVisible="{Binding IsComingSoon}" />
+                                    </Grid>
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.DataTemplates>
@@ -96,14 +104,16 @@
             </DockPanel>
         </Border>
 
+        <!-- ============================== Content ============================== -->
         <DockPanel Grid.Column="1">
             <!-- Watch-folder alerts, shown above whatever page is open -->
             <Border DockPanel.Dock="Top" IsVisible="{Binding Watch.ShowBanner}"
-                    Background="#FFF4CE" BorderBrush="#E5C365" BorderThickness="0,0,0,1" Padding="24,12">
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Dismiss" VerticalAlignment="Top" Margin="16,0,0,0"
-                            Command="{Binding Watch.DismissCommand}" />
-                    <StackPanel Spacing="6">
+                    Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningLineBrush}"
+                    BorderThickness="0,0,0,1" Padding="32,12">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <c:Icon Data="{StaticResource Icon.Alert}" Size="18" Foreground="{DynamicResource WarningBrush}"
+                            VerticalAlignment="Top" Margin="0,1,12,0" />
+                    <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="{Binding Watch.Notice}" TextWrapping="Wrap"
                                    IsVisible="{Binding Watch.HasNotice}" />
                         <TextBlock Text="{Binding Watch.FolderError}" FontWeight="SemiBold" TextWrapping="Wrap"
@@ -125,7 +135,9 @@
                             </ScrollViewer>
                         </StackPanel>
                     </StackPanel>
-                </DockPanel>
+                    <Button Grid.Column="2" Classes="sm" Content="Dismiss" VerticalAlignment="Top" Margin="16,0,0,0"
+                            Command="{Binding Watch.DismissCommand}" />
+                </Grid>
             </Border>
 
             <ContentControl Content="{Binding CurrentPage}" />
