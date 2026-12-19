@@ -17,6 +17,7 @@ public static class SqliteMigrations
         (4, AddRecurringAmountOverride),
         (5, AddBusinessCategories),
         (6, AddAccountKind),
+        (7, AddCreditLimit),
     ];
 
     public static int LatestVersion => Steps[^1].Version;
@@ -219,6 +220,11 @@ public static class SqliteMigrations
     /// <summary>Null means "follow the statement type"; otherwise the name of an AccountKind.</summary>
     private static void AddAccountKind(IDbConnection conn, IDbTransaction tx) =>
         AddColumnIfMissing(conn, tx, "accounts", "kind", "TEXT NULL");
+
+    // ---------------- v7: credit limit of a credit card account ----------------
+
+    private static void AddCreditLimit(IDbConnection conn, IDbTransaction tx) =>
+        AddColumnIfMissing(conn, tx, "accounts", "credit_limit_cents", "INTEGER NULL");
 
     // ---------------- v5: "Business" expense group ----------------
 

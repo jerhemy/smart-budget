@@ -48,12 +48,26 @@ public sealed partial class TransactionsViewModel(
     private bool _isCreditCard;
 
     /// <summary>Under the account name: "Credit card", the name it was imported as when renamed, or both.</summary>
-    public string? HeaderSubtitle => (IsCreditCard, OriginalAccountName) switch
+    public string? HeaderSubtitle
     {
-        (true, { } original) => $"Credit card  •  {original}",
-        (true, null) => "Credit card",
-        (false, var original) => original,
-    };
+        get
+        {
+            if (!IsCreditCard) return OriginalAccountName;
+            var parts = new List<string> { "Credit card" };
+            if (CreditLimit is { } limit) parts.Add($"{limit.ToString("C0", CultureInfo.CurrentCulture)} limit");
+            if (OriginalAccountName is { } original) parts.Add(original);
+            return string.Join("  •  ", parts);
+        }
+    }
+
+    /// <summary>The saved credit limit of this card, or null when none is set.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeaderSubtitle))]
+    private decimal? _creditLimit;
+
+    /// <summary>What is typed in the credit limit box.</summary>
+    [ObservableProperty] private string _creditLimitText = string.Empty;
+    [ObservableProperty] private string? _creditLimitMessage;
 
     // ---- Account settings: how this account is treated ----
     [ObservableProperty]
@@ -168,6 +182,7 @@ public sealed partial class TransactionsViewModel(
                     data.DepositsCents, data.ChargesCents, data.Transactions, Categorize, SelectDay)
                 {
                     IsCreditCard = IsCreditCard,
+                    CreditLimit = IsCreditCard ? CreditLimit : null,
                 }
                 : new CalendarDayViewModel(date, inMonth, date == today, false, null, 0, 0, [], Categorize, SelectDay));
         }
@@ -328,6 +343,11 @@ public sealed partial class TransactionsViewModel(
     {
         IsCreditCard = account is { IsCreditCard: true };
         KindSetting = account?.KindOverride;
+        CreditLimit = account?.EffectiveCreditLimitCents / 100m;
+        CreditLimitText = account?.CreditLimitCents is > 0 and var cents
+            ? (cents / 100m).ToString("0.##", CultureInfo.CurrentCulture)
+            : string.Empty;
+        CreditLimitMessage = null;
         DetectedKindText = account is null
             ? string.Empty
             : account.DetectedKind == AccountKind.CreditCard
@@ -351,9 +371,7 @@ public sealed partial class TransactionsViewModel(
             {
                 ShowAccountKind(await accounts.GetByIdAsync(id, CancellationToken.None));
 
-                // Day balances are coloured by kind, so redraw the month and keep the open day open.
-                if (SelectedDay is { } day) await JumpToDayAsync(day.Date, transactionId: null);
-                else await LoadMonthAsync(DisplayedMonth);
+                await RedrawMonthAsync();
             }
             appState.NotifyAccountsChanged(); // the sidebar lists bank accounts and credit cards apart
         }
@@ -363,6 +381,45 @@ public sealed partial class TransactionsViewModel(
             await dialogs.ShowErrorAsync("Error changing the account type", ex.Message);
         }
     }
+
+    /// <summary>Saves what is in the credit limit box; an empty box removes the limit.</summary>
+    [RelayCommand]
+    private async Task SaveCreditLimitAsync()
+    {
+        if (_accountId is not { } id) return;
+
+        long? cents = null;
+        var typed = CreditLimitText.Trim();
+        if (typed.Length > 0)
+        {
+            if (!decimal.TryParse(typed, NumberStyles.Currency, CultureInfo.CurrentCulture, out var amount)
+                || amount <= 0 || amount > 100_000_000m)
+            {
+                CreditLimitMessage = "Enter the limit as an amount above zero, such as 5000.";
+                return;
+            }
+            cents = (long)Math.Round(amount * 100m, MidpointRounding.AwayFromZero);
+        }
+
+        try
+        {
+            await accounts.SetCreditLimitAsync(id, cents, CancellationToken.None);
+            if (_accountId != id) return;
+
+            ShowAccountKind(await accounts.GetByIdAsync(id, CancellationToken.None));
+            CreditLimitMessage = cents is null ? "Limit removed." : "Saved. Available credit is shown beside the balance owed.";
+            await RedrawMonthAsync();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Transactions", "Caught exception", ex);
+            await dialogs.ShowErrorAsync("Error saving the credit limit", ex.Message);
+        }
+    }
+
+    /// <summary>Day figures depend on the account's kind and limit: redraw, keeping the open day open.</summary>
+    private Task RedrawMonthAsync() =>
+        SelectedDay is { } day ? JumpToDayAsync(day.Date, transactionId: null) : LoadMonthAsync(DisplayedMonth);
 
     [RelayCommand]
     private async Task DeleteAccountAsync()
