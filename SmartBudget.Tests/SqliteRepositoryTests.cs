@@ -140,6 +140,44 @@ public sealed class SqliteRepositoryTests : IDisposable
         Assert.True(cleared.IsCreditCard);
     }
 
+    [Fact]
+    public async Task A_credit_limit_is_kept_per_account_and_only_counts_on_a_credit_card()
+    {
+        var line = await _accounts.CreateForImportAsync("CREDITLINE - *****0111", "BANK|111|555000111|CREDITLINE", default);
+        var checking = await _accounts.CreateForImportAsync("CHECKING - *****6789", "BANK|111|123456789|CHECKING", default);
+        Assert.Null(line.CreditLimitCents);
+
+        Assert.True(await _accounts.SetCreditLimitAsync(line.Id, 500_000, default));
+        Assert.True(await _accounts.SetCreditLimitAsync(checking.Id, 100_000, default));
+        Assert.False(await _accounts.SetCreditLimitAsync(999, 100_000, default));
+
+        var all = await _accounts.GetAllAsync(default);
+        Assert.Equal(500_000, all.Single(a => a.Id == line.Id).EffectiveCreditLimitCents);
+        Assert.Null(all.Single(a => a.Id == checking.Id).EffectiveCreditLimitCents); // a bank account has no limit
+
+        // Treated as a bank account, the limit stops applying; it comes back with the card.
+        await _accounts.SetKindAsync(line.Id, Domain.Accounts.AccountKind.Bank, default);
+        Assert.Null((await _accounts.GetByIdAsync(line.Id, default))!.EffectiveCreditLimitCents);
+        await _accounts.SetKindAsync(line.Id, null, default);
+        Assert.Equal(500_000, (await _accounts.GetByIdAsync(line.Id, default))!.EffectiveCreditLimitCents);
+
+        Assert.True(await _accounts.SetCreditLimitAsync(line.Id, null, default));
+        Assert.Null((await _accounts.GetByIdAsync(line.Id, default))!.CreditLimitCents);
+    }
+
+    [Fact]
+    public void Available_credit_is_the_limit_less_what_is_owed()
+    {
+        var card = new SmartBudget.Application.Dashboard.AccountOverview(1, "Card", -67_794, 0, null, [])
+        {
+            IsCreditCard = true,
+            CreditLimitCents = 500_000,
+        };
+        Assert.Equal(432_206, card.AvailableCreditCents);
+        Assert.Null((card with { CreditLimitCents = null }).AvailableCreditCents);
+        Assert.Equal(-10_000, (card with { BalanceCents = -510_000 }).AvailableCreditCents); // over the limit
+    }
+
     [Theory]
     [InlineData("CC||4111111111111111|CREDITCARD", "CREDITCARD - ************1111")]
     [InlineData("BANK|111|789|SAVINGS", "SAVINGS - 789")] // short numbers aren't masked

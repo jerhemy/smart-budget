@@ -442,6 +442,8 @@
                                             </StackPanel>
                                             <c:Sparkline Grid.Column="2" Values="{Binding Sparkline}" Height="34" Margin="8,2,0,0" />
                                             <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,4,0,0">
+                                                <TextBlock Classes="muted" Text="{Binding LimitText}" IsVisible="{Binding HasLimit}"
+                                                           TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Classes="muted" Text="{Binding ChangeText}" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Classes="muted" Classes.warn="{Binding IsStale}"
                                                            Text="{Binding StatementsText}" />

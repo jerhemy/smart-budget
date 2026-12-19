@@ -26,6 +26,10 @@ public interface IAccountRepository
     /// <returns>False if there was no such account.</returns>
     Task<bool> SetKindAsync(long accountId, AccountKind? kind, CancellationToken ct);
 
+    /// <summary>Sets the credit limit of a credit card account; null removes it.</summary>
+    /// <returns>False if there was no such account.</returns>
+    Task<bool> SetCreditLimitAsync(long accountId, long? limitCents, CancellationToken ct);
+
     Task<int> CountTransactionsAsync(long accountId, CancellationToken ct);
 
     /// <summary>Permanently deletes the account and every record that belongs to it.</summary>
