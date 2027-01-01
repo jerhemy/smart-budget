@@ -10,9 +10,9 @@ public sealed class ReportService(CategoryService categories)
 
     public async Task<ReportSnapshot> GetAsync(ReportRange range, DateOnly today, CancellationToken ct)
     {
-        // Like the dashboard, a report ends with the newest month there are statements for.
-        var latest = await categories.GetLatestStatementDateAsync(ct) ?? today;
-        var period = ReportPeriod.For(range, latest > today ? today : latest);
+        // Like the dashboard, a report ends with the newest month there are statements for;
+        // calendar-year ranges still follow today's year.
+        var period = ReportPeriod.For(range, await categories.GetLatestStatementDateAsync(ct), today);
 
         var ledger = await categories.LoadLedgerAsync(
             period.PreviousStart.AddDays(-TransferPaddingDays),

@@ -57,6 +57,18 @@ public sealed record ReportPeriod(DateOnly Start, DateOnly End, DateOnly Previou
         }
     }
 
+    /// <summary>
+    /// The period to report on <paramref name="today"/>, given the newest statement date. "Last N months" follows
+    /// the statements, but "This year" and "Last year" are calendar years and follow the clock: once the year
+    /// turns, they move on even if no statement for the new year has been imported yet.
+    /// </summary>
+    public static ReportPeriod For(ReportRange range, DateOnly? latestStatement, DateOnly today)
+    {
+        var reference = latestStatement is { } latest && latest < today ? latest : today;
+        var isCalendarYear = range is ReportRange.YearToDate or ReportRange.LastYear;
+        return For(range, isCalendarYear && reference.Year != today.Year ? today : reference);
+    }
+
     private static DateOnly EndOf(DateOnly month) => month.AddMonths(1).AddDays(-1);
 }
 
