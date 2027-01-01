@@ -41,6 +41,29 @@ public class ReportTests
     }
 
     [Fact]
+    public void Calendar_years_follow_today_when_the_newest_statement_is_from_an_earlier_year()
+    {
+        var latest = new DateOnly(2026, 12, 28);
+        var today = new DateOnly(2027, 1, 1);
+
+        var ytd = ReportPeriod.For(ReportRange.YearToDate, latest, today);
+        Assert.Equal((new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31)), (ytd.Start, ytd.End));
+
+        var last = ReportPeriod.For(ReportRange.LastYear, latest, today);
+        Assert.Equal((new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)), (last.Start, last.End));
+
+        // Rolling months still end with the newest statement month.
+        var rolling = ReportPeriod.For(ReportRange.Last3Months, latest, today);
+        Assert.Equal((new DateOnly(2026, 10, 1), new DateOnly(2026, 12, 31)), (rolling.Start, rolling.End));
+
+        // Within the same year, "This year" ends with the newest statement month, and future-dated statements are capped at today.
+        var sameYear = ReportPeriod.For(ReportRange.YearToDate, new DateOnly(2027, 2, 10), new DateOnly(2027, 4, 5));
+        Assert.Equal((new DateOnly(2027, 1, 1), new DateOnly(2027, 2, 28)), (sameYear.Start, sameYear.End));
+        Assert.Equal(new DateOnly(2027, 1, 31), ReportPeriod.For(ReportRange.Last3Months, new DateOnly(2027, 3, 1), today).End);
+        Assert.Equal(new DateOnly(2027, 1, 31), ReportPeriod.For(ReportRange.Last3Months, null, today).End);
+    }
+
+    [Fact]
     public void Builds_totals_groups_and_monthly_category_trends()
     {
         var period = ReportPeriod.For(ReportRange.Last3Months, new DateOnly(2026, 3, 20));   // Jan–Mar, vs Oct–Dec
