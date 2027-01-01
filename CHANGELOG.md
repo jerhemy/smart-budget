@@ -1,3 +1,9 @@
+## [0.6.1](https://github.com/jerhemy/smart-budget/compare/v0.6.0...v0.6.1) (2027-01-01)
+
+### Bug Fixes
+
+* make report year ranges follow the calendar year ([#14](https://github.com/jerhemy/smart-budget/issues/14)) ([7873ac1](https://github.com/jerhemy/smart-budget/commit/7873ac1b2c0688296a346ec7f5cf739d7d4bb2c5))
+
 ## [0.6.0](https://github.com/jerhemy/smart-budget/compare/v0.5.0...v0.6.0) (2026-12-19)
 
 ### Features
